@@ -15,7 +15,7 @@
 	<description>WorkWheels - corporate e-scooter fleet-as-a-service (backend)</description>
 	<properties>
 		<java.version>21</java.version>
-		<jacoco.version>0.8.14</jacoco.version>
+		<jacoco.version>0.8.16</jacoco.version>
 		<sonar.organization>CHANGE_ME</sonar.organization>
 		<sonar.projectKey>CHANGE_ME_TQS_PROJECT_G5</sonar.projectKey>
 		<sonar.host.url>https://sonarcloud.io</sonar.host.url>
