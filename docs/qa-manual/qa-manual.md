@@ -51,7 +51,7 @@ Convenção: classes `*Test` são unitárias; classes `*IT` são de integração
 ## 5. Qualidade de código
 
 - **SonarQube (SonarCloud)** com cobertura JaCoCo; quality gate no código novo: cobertura ≥ 80 %, sem bugs nem vulnerabilidades novas, todos os *security hotspots* revistos. O PR não pode ser integrado se o gate falhar.
-- **Dependabot** para Maven, npm, GitHub Actions e imagens Docker.
+- **OSV-Scanner** no CI: em cada build verifica as dependências do backend (Maven) e do frontend (npm) contra a base de dados OSV; o build falha se houver uma vulnerabilidade conhecida. Não abre pull requests automáticos (a equipa optou por não usar o Dependabot).
 - **Revisão de código:** todos os PRs são aprovados por outro elemento. Guia em [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
 ## 6. DevOps
@@ -92,7 +92,7 @@ Estado: ✅ feito · 🟡 em curso · ⬜ por fazer. Cada linha liga à evidênc
 | T5 | SLOs + teste de carga k6 | E | 🟡 | SLOs na [Especificação §7](../product-specification/product-specification.md) |
 | Q1 | Análise estática com cobertura | E | 🟡 | JaCoCo no [pom.xml](../../backend/pom.xml) |
 | Q2 | Quality gate que bloqueia o merge | E | ⬜ | |
-| Q3 | Análise de vulnerabilidades das dependências | E | 🟡 | [dependabot.yml](../../.github/dependabot.yml) |
+| Q3 | Análise de vulnerabilidades das dependências | E | 🟡 | Job `dependency-scan` no [ci.yml](../../.github/workflows/ci.yml) |
 | Q4 | Revisão por pares de cada PR | E | 🟡 | [template de PR](../../.github/pull_request_template.md) |
 | Q5 | Guia de contribuição | E | ✅ | [CONTRIBUTING.md](../../CONTRIBUTING.md) |
 | D1 | Branch por story, main protegido | E | ⬜ | |

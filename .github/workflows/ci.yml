@@ -73,3 +73,15 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run build
+
+  dependency-scan:
+    name: Dependency vulnerability scan (OSV-Scanner)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Q3: checks backend (Maven) and frontend (npm) dependencies against the OSV database on every build.
+      # Fails the build when a known vulnerability is found. No pull requests are opened.
+      - name: Scan dependencies
+        run: >
+          docker run --rm -v "$PWD":/src:ro ghcr.io/google/osv-scanner:v2.6.0
+          scan source --lockfile=/src/backend/pom.xml --lockfile=/src/frontend/package-lock.json
