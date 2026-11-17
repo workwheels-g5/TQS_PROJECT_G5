@@ -25,7 +25,7 @@ jobs:
         with:
           fetch-depth: 0 # full history for SonarQube new-code detection
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
@@ -40,7 +40,7 @@ jobs:
         uses: dorny/test-reporter@v1
         with:
           name: Backend tests
-          path: "backend/target/surefire-reports/*.xml,backend/target/failsafe-reports/*.xml"
+          path: "backend/target/surefire-reports/TEST-*.xml,backend/target/failsafe-reports/TEST-*.xml"
           reporter: java-junit
 
       - name: Upload JUnit results (imported into Xray)
@@ -49,8 +49,8 @@ jobs:
         with:
           name: junit-results
           path: |
-            backend/target/surefire-reports/*.xml
-            backend/target/failsafe-reports/*.xml
+            backend/target/surefire-reports/TEST-*.xml
+            backend/target/failsafe-reports/TEST-*.xml
 
       # Fails the job when the SonarQube quality gate fails (Q2). Skipped until SONAR_TOKEN is configured.
       - name: SonarQube analysis + quality gate
