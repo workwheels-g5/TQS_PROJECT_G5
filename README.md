@@ -41,7 +41,7 @@ frontend/    React + TypeScript (Vite), served by nginx
 simulator/   fleet telemetry simulator (MQTT)
 infra/       broker and deployment configuration
 docs/        product specification, QA manual, Jira backlog, meetings, presentation
-.github/     CI workflow, PR template, Dependabot
+.github/     CI workflow (incl. dependency scan), PR template
 AGENTS.md    instructions for AI agents
 ```
 
