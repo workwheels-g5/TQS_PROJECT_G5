@@ -52,7 +52,7 @@ Os valores são fictícios e configuráveis no backoffice.
 
 **Fora do âmbito:** emissão de faturas fiscais, NIF/IVA e contabilidade (o enunciado exclui a faturação B2B). Só processamos as cobranças no sandbox.
 
-> **A validar com o docente:** o enunciado pede caução e tempo extra no pagamento, e exclui a faturação B2B. A nossa leitura é que cobrar a empresa no sandbox, sem emitir faturas, é aceitável. Se não for, a alternativa é pedir uma caução aos **visitantes convidados** (extensão E2 abaixo), mantendo os colaboradores sem pagar.
+> **A validar com o docente:** o enunciado pede caução e tempo extra no pagamento, e exclui a faturação B2B. A nossa leitura é que cobrar a empresa no sandbox, sem emitir faturas, é aceitável. Se não for, a alternativa é pedir uma caução aos **visitantes convidados** (ver as extensões na secção 5), mantendo os colaboradores sem pagar.
 
 ### 2.4 Regras de negócio
 
