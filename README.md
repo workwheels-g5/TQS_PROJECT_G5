@@ -1,2 +1,53 @@
-# TQS_PROJECT_G5
-TQS 2026/27 – G5: corporate e-scooter fleet-as-a-service for trips between a company's offices and warehouses.
+# WorkWheels — corporate e-scooter fleet-as-a-service
+
+[![CI](https://github.com/zardo17/TQS_PROJECT_G5/actions/workflows/ci.yml/badge.svg)](https://github.com/zardo17/TQS_PROJECT_G5/actions/workflows/ci.yml)
+
+TQS 2026/27 · Group G5
+
+## Project abstract
+
+**WorkWheels** operates a fleet of shared **e-scooters** inside the industrial campus of a client company (the fictional *Altamar Industrial*), so employees can move quickly between offices, production and warehouses. WorkWheels owns the fleet and handles maintenance, batteries and rebalancing between five fixed hubs under an SLA.
+
+Employees ride for free, within per-department quotas. The **client company pays WorkWheels a monthly plan** (Essential / Professional / Enterprise): a contract deposit and the monthly overage are charged through Stripe in test mode. Vehicle state comes from a fleet telemetry simulator over MQTT.
+
+Details: [Product Specification](docs/product-specification/product-specification.md) · [QA Manual](docs/qa-manual/qa-manual.md)
+
+## Project team
+
+| Name | Role |
+|---|---|
+| Marcelo Junior | Team Coordinator |
+| Anderson Tsembe | Product Owner |
+| Felizardo Xavier | QA Engineer |
+| Joao Tomas | DevOps Master |
+
+All members are developers.
+
+## Project bookmarks
+
+| Resource | Link |
+|---|---|
+| Jira backlog | *to add* |
+| API documentation (OpenAPI) | *to add (I3)* |
+| Static analysis (SonarCloud) | *to add (I2)* |
+| Observability dashboard | *to add* |
+| Deployed application | *to add (I3)* |
+
+## Repository layout
+
+```
+backend/     Spring Boot 4.1 · Java 21 · PostgreSQL · Flyway
+frontend/    React + TypeScript (Vite), served by nginx
+simulator/   fleet telemetry simulator (MQTT)
+infra/       broker and deployment configuration
+docs/        product specification, QA manual, Jira backlog, meetings, presentation
+.github/     CI workflow, PR template, Dependabot
+AGENTS.md    instructions for AI agents
+```
+
+## Running locally
+
+```bash
+docker compose up --build        # UI http://localhost:3000 · API http://localhost:8080/api/hubs
+cd backend && ./mvnw verify      # unit + integration tests (needs Docker)
+```
