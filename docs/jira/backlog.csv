@@ -1,0 +1,176 @@
+Issue Type,Summary,Description,Priority,Story Points,Labels,Parent
+Story,Walking skeleton: list hubs (API + web page),"As a team, we want a minimal version that crosses every layer and is built by CI.
+
+Acceptance criteria:
+- GET /api/hubs returns the 5 Altamar hubs, read from PostgreSQL (Flyway).
+- The frontend home page shows the hub table.
+- At least one unit test and one integration test (Testcontainers).
+- docker compose up starts backend, frontend, PostgreSQL and Mosquitto.",Highest,3,iter1,SCRUM-17
+Story,CI pipeline in GitHub Actions,"As a team, we want every push and pull request to build and run the tests.
+
+Acceptance criteria:
+- Unit and integration tests run separately (surefire / failsafe).
+- README shows the build status badge.
+- The author is notified when the build fails.",Highest,2,iter1,SCRUM-17
+Task,Protect main branch and define merge policy,"Acceptance criteria:
+- main only accepts changes through pull requests.
+- Each PR needs 1 approval and green CI.
+- Branches follow feature/SCRUM-<n>-description.",Highest,1,iter1,SCRUM-17
+Story,SonarCloud with a quality gate that blocks the merge,"As QA Engineer, I want merges blocked when new code fails the quality gate.
+
+Acceptance criteria:
+- Analysis with JaCoCo coverage on every PR.
+- Quality gate on new code: coverage >= 80%, no new bugs/vulnerabilities, hotspots reviewed.
+- The SonarCloud check is required by main's branch protection.",Highest,3,iter2,SCRUM-17
+Story,Continuous delivery to the deployment VM,"Acceptance criteria:
+- Every merge to main deploys automatically with Docker Compose.
+- The app is reachable by the teaching staff and loaded with representative data.",High,5,iter3,SCRUM-17
+Story,Employee registration and login,"As an employee, I want to register and log in to use the service.
+
+Acceptance criteria (Gherkin):
+Scenario: Register with a company email
+  Given I have no account
+  When I register with an @altamar.example email and a department
+  Then my account is created with role EMPLOYEE
+Scenario: Invalid login
+  When I log in with a wrong password
+  Then I see an error and receive no token",Highest,5,iter3,SCRUM-8
+Story,Role-based access control,"Acceptance criteria:
+- Roles: EMPLOYEE, OPERATOR, CLIENT_MANAGER, ADMIN.
+- Operator/backoffice endpoints return 403 to employees.
+- The admin can change a user's role.",High,3,iter3,SCRUM-8
+Story,Register and edit hubs,"As an operator, I want to register hubs with a name and capacity.
+
+Acceptance criteria:
+- Hub code is unique; capacity must be > 0.
+- The capacity cannot be lowered below the number of scooters currently docked.",Highest,2,iter2,SCRUM-11
+Story,Register scooters at a hub,"As an operator, I want to register scooters so they become available in the service.
+
+Acceptance criteria (Gherkin):
+Scenario: Register a scooter at a hub with free space
+  Given hub ""Armazém A"" with capacity 8 and 7 scooters
+  When I register scooter ""SC-020"" at that hub
+  Then the scooter is AVAILABLE at the hub
+Scenario: Full hub
+  Given hub ""Armazém A"" with 8 scooters
+  When I try to register another scooter there
+  Then it is rejected with reason ""hub full"" ",Highest,3,iter2,SCRUM-9
+Story,Manage the scooter lifecycle,"As an operator, I want to activate, deactivate, send to maintenance and retire scooters.
+
+Acceptance criteria:
+- States: AVAILABLE, RESERVED, IN_USE, MAINTENANCE, RETIRED.
+- Invalid transitions (e.g. RETIRED -> AVAILABLE) are rejected.
+- An IN_USE scooter cannot go to maintenance before the trip ends.",High,5,iter4,SCRUM-9
+Story,See available scooters per hub,"As an employee, I want to see the available scooters at a hub with their battery level.
+
+Acceptance criteria (Gherkin):
+Scenario: Only usable scooters are listed
+  Given hub ""Portaria"" has scooters with 80% and 15% battery and one in maintenance
+  When I check availability at Portaria
+  Then I only see the scooter with 80%",Highest,3,iter2,SCRUM-10
+Story,Reserve a scooter,"As an employee, I want to reserve a scooter so it is there when I reach the hub.
+
+Acceptance criteria (Gherkin):
+Scenario: Successful reservation
+  Given an available scooter with battery >= 20%
+  And I have no active reservation or trip
+  When I reserve it
+  Then it is RESERVED for 10 minutes
+Scenario: Reservation expires
+  Given a reservation made more than 10 minutes ago with no trip started
+  Then the scooter returns to AVAILABLE
+Scenario: Department quota reached
+  Given my department already has its maximum scooters in use
+  When I try to reserve
+  Then it is rejected with reason ""department quota"" ",Highest,5,iter2,SCRUM-10
+Story,Start and end a trip,"As an employee, I want to start a trip (with or without reservation) and end it at a hub.
+
+Acceptance criteria (Gherkin):
+Scenario: Safety checklist is mandatory
+  When I start a trip without confirming the checklist
+  Then the trip does not start
+Scenario: End at a full hub
+  Given the destination hub is full
+  When I try to end the trip
+  Then I see the nearest hubs with free space
+Scenario: Outside operating hours
+  Given it is 20:30
+  When I try to start a trip
+  Then it is rejected",Highest,5,iter3,SCRUM-10
+Story,Employee dashboard: trips and costs,"Acceptance criteria:
+- Shows the active trip and the trip history.
+- Each trip shows duration, hubs and the cost charged to the department (no payment by the employee).",High,3,iter3,SCRUM-10
+Story,Minimal fleet simulator,"As a team, we want a simulator in its own container that publishes telemetry for each scooter to Mosquitto.
+
+Acceptance criteria:
+- Publishes battery, hub/position, lock state and speed every N seconds (contract in simulator/README.md).
+- Occasionally emits FAULT events.
+- Starts with docker compose.",Highest,5,iter2,SCRUM-16
+Story,MQTT adapter: consume telemetry and update scooter state,"As the system, I want to receive telemetry and reflect it in the scooter state.
+
+Acceptance criteria:
+- Business logic depends only on TelemetryPort, not on MQTT.
+- Battery < 20% makes the scooter non-bookable.
+- Integration test with Mosquitto in Testcontainers.",Highest,5,iter2,SCRUM-16
+Story,Telemetry opens an automatic ticket (critical battery or FAULT),"Acceptance criteria:
+- Battery < 10% or FAULT event -> scooter goes to MAINTENANCE and a ticket opens with the SLA deadline.
+- No second ticket for the same scooter while one is open.",Medium,3,iter3,SCRUM-16
+Story,Open and assign maintenance tickets with SLA deadline,"As an operator, I want to open tickets with an SLA deadline and assign them to a technician.
+
+Acceptance criteria:
+- Deadline: 24 h (normal) or 4 h (critical).
+- The list is sorted by time left to the deadline.
+- Overdue tickets are flagged.",High,5,iter3,SCRUM-12
+Story,Technician closes ticket and returns scooter to the fleet,"Acceptance criteria:
+- Closing records the intervention (e.g. battery swap).
+- The scooter returns to AVAILABLE and the repair time is stored for KPIs.",High,3,iter4,SCRUM-12
+Story,Define usage rules and department quotas,"As the client manager, I want to set maximum duration, operating hours and quotas per department.
+
+Acceptance criteria:
+- Changes apply to new reservations/trips.
+- Invalid values (e.g. duration <= 0) are rejected.",High,3,iter3,SCRUM-13
+Story,Manage plans and choose the contract plan,"As the client manager, I want to see the available plans and the current one.
+
+Acceptance criteria:
+- Essential, Professional and Enterprise plans with fleet size, included minutes and overage price.
+- A plan change applies from the next billing cycle.",Medium,3,iter3,SCRUM-13
+Story,Contract deposit in Stripe (test mode),"As WorkWheels, I want to hold a deposit on the company card when the contract is activated.
+
+Acceptance criteria:
+- PaymentIntent with manual capture in Stripe test mode, through PaymentPort.
+- A failed payment blocks contract activation.
+- Integration test with a simulated gateway (WireMock / stripe-mock).",Medium,5,iter4,SCRUM-13
+Story,Monthly charge for overage and overtime,"As WorkWheels, I want to charge the company for minutes above the plan and trips above the maximum duration.
+
+Acceptance criteria (Gherkin):
+Scenario: Overage on the Essential plan
+  Given the company is on the Essential plan (3000 min, 0.06 EUR/min)
+  And it used 3400 min this month
+  When the cycle closes
+  Then 24.00 EUR is charged in Stripe test mode
+  And the breakdown per department is visible in the backoffice",Medium,5,iter4,SCRUM-13
+Story,Operator dashboard: fleet status,"Acceptance criteria:
+- Count of scooters per state and per hub.
+- List of scooters with low battery and open tickets.",Medium,3,iter3,SCRUM-18
+Story,Business and technical KPIs in the backoffice,"Acceptance criteria:
+- Utilization, availability vs SLA, trips per day, mean time to repair.
+- Minutes used per department vs plan.
+- Technical metrics: API latency, error rate, telemetry lag.",Medium,5,iter4,SCRUM-18
+Task,QA Manual v1 and team AI policy,"Acceptance criteria:
+- Test strategy, definition of done and compliance table with evidence links.
+- Team AI policy and AI-use declaration (AI1).",Highest,3,iter2,SCRUM-14
+Task,Set up Xray and import CI results,"Acceptance criteria:
+- Tests linked to stories (requirements coverage).
+- JUnit/Cucumber results from CI imported into Xray.",Highest,3,iter2,SCRUM-14
+Task,Cucumber (BDD) for core stories,"Acceptance criteria:
+- Gherkin scenarios of core stories automated with Cucumber.
+- Runs in CI and the report is imported into Xray.",High,3,iter2,SCRUM-14
+Task,AGENTS.md and AI-assisted PR review,"Acceptance criteria:
+- AGENTS.md consistent with the QA Manual (style, DoD, tests, commands).
+- AI review on every PR; accepted/rejected findings recorded.",High,2,iter2,SCRUM-14
+Task,k6 load test against the SLOs,"Acceptance criteria:
+- k6 script for availability -> reserve -> start trip with SLO thresholds.
+- The test fails if a threshold fails.",High,3,iter4,SCRUM-14
+Task,Playwright E2E tests for core use cases,"Acceptance criteria:
+- Reserve and ride a scooter through the UI.
+- Not run on every build (own workflow / nightly).",High,5,iter4,SCRUM-14
