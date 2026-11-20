@@ -17,7 +17,7 @@ Details: [Product Specification](docs/product-specification/product-specificatio
 | Name | Role |
 |---|---|
 | Marcelo Junior | Team Coordinator |
-| Anderson Tsembe | Product Owner |
+| Anderson Tembe | Product Owner |
 | Felizardo Xavier | QA Engineer |
 | Joao Tomas | DevOps Master |
 
