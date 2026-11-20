@@ -183,7 +183,7 @@ Verificados com k6 no fluxo crítico "ver disponibilidade → reservar → inici
 | Elemento | Papel |
 |---|---|
 | Marcelo Junior | Team Coordinator |
-| Anderson Tsembe | Product Owner |
+| Anderson Tembe | Product Owner |
 | Felizardo Xavier | QA Engineer |
 | Joao Tomas | DevOps Master |
 
