@@ -84,7 +84,7 @@ Estado: ✅ feito · 🟡 em curso · ⬜ por fazer. Cada linha liga à evidênc
 | PM2 | Stories com SP e critérios de aceitação | E | 🟡 | [backlog.csv](../jira/backlog.csv) |
 | PM3 | Jira ligado ao Git | E | ⬜ | |
 | PM4 | Burndown e velocity | E | ⬜ | |
-| PM5 | Cobertura de requisitos no Xray | E | ⬜ | |
+| PM5 | Cobertura de requisitos no Xray | E | 🟡 | Job `xray-import` no [ci.yml](../../.github/workflows/ci.yml) (JUnit + Cucumber em cada build do `dev`/`main`) |
 | T1 | Gherkin + Cucumber nas stories core | E | 🟡 | Runner [AcceptanceIT](../../backend/src/test/java/pt/ua/tqs/workwheels/acceptance/AcceptanceIT.java), cenários em [features/](../../backend/src/test/resources/features/), relatório `cucumber-results` no CI |
 | T2 | Testes unitários da lógica de negócio | E | 🟡 | [HubServiceTest](../../backend/src/test/java/pt/ua/tqs/workwheels/hub/HubServiceTest.java) |
 | T3 | Testes de integração separados | E | 🟡 | [HubApiIT](../../backend/src/test/java/pt/ua/tqs/workwheels/hub/HubApiIT.java), failsafe no [pom.xml](../../backend/pom.xml) |
