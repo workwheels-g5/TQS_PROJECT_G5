@@ -11,6 +11,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.time.Instant;
 import pt.ua.tqs.workwheels.hub.Hub;
 
 /** An e-scooter of the fleet. */
@@ -20,6 +21,9 @@ public class Vehicle {
 
     /** New scooters are delivered fully charged; telemetry updates the level afterwards. */
     static final int FULL_BATTERY = 100;
+
+    /** R5: minimum battery to reserve or start a trip. */
+    public static final int MIN_BATTERY_TO_BOOK = 20;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -38,6 +42,19 @@ public class Vehicle {
 
     @Column(name = "battery_level", nullable = false)
     private int batteryLevel;
+
+    @Column(nullable = false)
+    private boolean locked = true;
+
+    private Double latitude;
+
+    private Double longitude;
+
+    @Column(name = "speed_kmh", nullable = false)
+    private double speedKmh;
+
+    @Column(name = "last_telemetry_at")
+    private Instant lastTelemetryAt;
 
     protected Vehicle() {
         // required by JPA
@@ -73,5 +90,49 @@ public class Vehicle {
 
     public int getBatteryLevel() {
         return batteryLevel;
+    }
+
+    public boolean isLocked() {
+        return locked;
+    }
+
+    public Double getLatitude() {
+        return latitude;
+    }
+
+    public Double getLongitude() {
+        return longitude;
+    }
+
+    public double getSpeedKmh() {
+        return speedKmh;
+    }
+
+    public Instant getLastTelemetryAt() {
+        return lastTelemetryAt;
+    }
+
+    /** R5: only an AVAILABLE scooter with at least 20 % battery can be reserved or ridden. */
+    public boolean isBookable() {
+        return status == VehicleStatus.AVAILABLE && batteryLevel >= MIN_BATTERY_TO_BOOK;
+    }
+
+    /**
+     * Stores a telemetry reading. Readings older than (or as old as) the last one stored are ignored,
+     * because MQTT does not guarantee the order in which they arrive.
+     *
+     * @return whether the reading was applied
+     */
+    public boolean recordTelemetry(Instant at, int battery, boolean isLocked, Double lat, Double lon, double speed) {
+        if (lastTelemetryAt != null && !at.isAfter(lastTelemetryAt)) {
+            return false;
+        }
+        this.lastTelemetryAt = at;
+        this.batteryLevel = battery;
+        this.locked = isLocked;
+        this.latitude = lat;
+        this.longitude = lon;
+        this.speedKmh = speed;
+        return true;
     }
 }
