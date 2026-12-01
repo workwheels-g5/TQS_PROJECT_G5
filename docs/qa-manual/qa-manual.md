@@ -1,6 +1,6 @@
 # WorkWheels — Manual de Qualidade (QA Manual)
 
-Testes e Qualidade de Software 2026/27 · Grupo G5 · Versão 0.1 (rascunho para a iteração 2)
+Testes e Qualidade de Software 2026/27 · Grupo G5 · Versão 1.0 (iteração 2)
 
 ## 1. Equipa e papéis
 
@@ -48,6 +48,30 @@ Uma story está *Done* quando:
 
 Convenção: classes `*Test` são unitárias; classes `*IT` são de integração e só correm na fase `verify`.
 
+### 4.1 Cenários de aceitação
+
+- Cada story core tem um ficheiro `backend/src/test/resources/features/<story>.feature` com a tag da story (`@SCRUM-n`). O texto dos cenários é o dos critérios de aceitação do Jira e não se altera para o teste passar.
+- Os passos ficam em classes `*Steps` no pacote `acceptance` e usam a API REST (MockMvc), não os repositórios, para testar o comportamento visível.
+- Cenários de stories ainda não implementadas levam a tag `@wip` e não correm.
+
+### 4.2 Dados de teste
+
+- Só dados sintéticos: e-mails `@altamar.example`, nomes e matrículas fictícios. Nunca dados pessoais reais.
+- Os testes de integração começam de uma base de dados conhecida (migrações Flyway + limpeza antes de cada cenário) e não dependem da ordem em que correm.
+- Serviços externos (Stripe, broker MQTT) são substituídos por Testcontainers ou por um gateway simulado; nenhum teste chama serviços reais.
+
+### 4.3 Rastreabilidade (Xray)
+
+- Em cada build do `dev` e do `main` o CI importa os resultados JUnit e Cucumber para o Xray (job `xray-import`), criando uma *Test Execution* por build.
+- Os cenários Cucumber ficam ligados à story pela tag `@SCRUM-n`; os testes JUnit relevantes ligam-se à story no Xray com a relação *tests*.
+- A cobertura de requisitos de cada sprint consulta-se no relatório *Traceability* do Xray.
+
+### 4.4 Defeitos
+
+- Um defeito encontrado depois do merge regista-se no Jira como *Bug*, ligado à story afetada, com passos para reproduzir.
+- A correção traz primeiro um teste que falha e reproduz o defeito (teste de regressão) e só depois o código que o corrige.
+- Um teste instável (*flaky*) é tratado como defeito: não se desativa sem um *Bug* aberto no Jira.
+
 ## 5. Qualidade de código
 
 - **SonarQube (SonarCloud)** com cobertura JaCoCo; quality gate no código novo: cobertura ≥ 80 %, sem bugs nem vulnerabilidades novas, todos os *security hotspots* revistos. O PR não pode ser integrado se o gate falhar.
@@ -68,11 +92,32 @@ Convenção: classes `*Test` são unitárias; classes `*IT` são de integração
 3. Os agentes nunca fazem merge: um humano aprova sempre o PR.
 4. Não se dão à IA segredos, credenciais nem dados pessoais. Só dados de teste sintéticos.
 5. O uso de IA é indicado no template do PR (nenhum / assistido / geração a partir da especificação).
-6. Cada PR recebe uma revisão por IA; o autor regista no PR que achados aceitou e quais rejeitou, e porquê.
+6. Cada PR recebe uma revisão por IA; o autor regista no PR que achados aceitou e quais rejeitou, e porquê (ver 7.1).
 7. Pelo menos duas stories são geradas por um agente a partir dos cenários Gherkin (AI4); o CI e a revisão humana decidem.
 8. As instruções para agentes estão versionadas em [AGENTS.md](../../AGENTS.md) e seguem este manual.
 
-**Declaração de uso de IA:** *a preencher no fim do projeto, com as ferramentas usadas e para quê.*
+### 7.1 Registo da revisão por IA
+
+O autor corre a revisão por IA sobre o diff do PR e publica um comentário com esta forma:
+
+```markdown
+### Revisão por IA (<ferramenta>)
+| # | Achado | Decisão | Motivo |
+|---|---|---|---|
+| 1 | <resumo do achado> | ✅ Aceite / ❌ Rejeitado | <porquê; commit da correção se aceite> |
+```
+
+O revisor humano confirma que todos os achados têm decisão antes de aprovar (*checklist* do template de PR).
+
+### 7.2 Declaração de uso de IA
+
+Registo atualizado a cada iteração a partir da secção *AI use* dos PRs. A versão final, com a análise crítica (AI5), fecha na iteração 5.
+
+| Ferramenta | Usada para | Exemplos (PR) |
+|---|---|---|
+| Claude Code (Anthropic) | Walking skeleton, pipeline de CI, documentação, configuração de Cucumber e Xray, fluxo de branches | #1, #16, #21, #22, #23, #24 |
+| Claude (Anthropic) | Configuração do SonarCloud | #20 |
+| Agente de geração a partir da especificação (AI4) | Story "Registar trotinetes num hub", gerada a partir do Gherkin `register-scooter.feature` | #19 |
 
 ## 8. Tabela de conformidade
 
