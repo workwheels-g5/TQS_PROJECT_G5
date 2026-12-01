@@ -52,6 +52,16 @@ jobs:
             backend/target/surefire-reports/TEST-*.xml
             backend/target/failsafe-reports/TEST-*.xml
 
+      - name: Upload Cucumber results (imported into Xray)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cucumber-results
+          path: |
+            backend/target/cucumber.json
+            backend/target/cucumber.html
+          if-no-files-found: ignore
+
       # Fails the job when the SonarQube quality gate fails (Q2). Skipped until SONAR_TOKEN is configured.
       - name: SonarQube analysis + quality gate
         if: ${{ env.SONAR_TOKEN != '' }}
