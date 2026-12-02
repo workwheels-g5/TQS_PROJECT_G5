@@ -16,8 +16,8 @@
 	<properties>
 		<java.version>21</java.version>
 		<jacoco.version>0.8.14</jacoco.version>
-		<sonar.organization>CHANGE_ME</sonar.organization>
-		<sonar.projectKey>CHANGE_ME_TQS_PROJECT_G5</sonar.projectKey>
+		<sonar.organization>workwheels-g5</sonar.organization>
+		<sonar.projectKey>workwheels-g5_TQS_PROJECT_G5</sonar.projectKey>
 		<sonar.host.url>https://sonarcloud.io</sonar.host.url>
 		<sonar.coverage.jacoco.xmlReportPaths>${project.build.directory}/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
 	</properties>
