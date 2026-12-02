@@ -135,8 +135,8 @@ Estado: ✅ feito · 🟡 em curso · ⬜ por fazer. Cada linha liga à evidênc
 | T3 | Testes de integração separados | E | 🟡 | [HubApiIT](../../backend/src/test/java/pt/ua/tqs/workwheels/hub/HubApiIT.java), failsafe no [pom.xml](../../backend/pom.xml) |
 | T4 | E2E da UI | E | ⬜ | |
 | T5 | SLOs + teste de carga k6 | E | 🟡 | SLOs na [Especificação §7](../product-specification/product-specification.md) |
-| Q1 | Análise estática com cobertura | E | 🟡 | JaCoCo no [pom.xml](../../backend/pom.xml) |
-| Q2 | Quality gate que bloqueia o merge | E | ⬜ | |
+| Q1 | Análise estática com cobertura | E | ✅ | [Dashboard SonarCloud](https://sonarcloud.io/dashboard?id=workwheels-g5_TQS_PROJECT_G5), cobertura JaCoCo configurada no [pom.xml](../../backend/pom.xml) |
+| Q2 | Quality gate que bloqueia o merge | E | ✅ | `sonar.qualitygate.wait=true` no job Backend do [ci.yml](../../.github/workflows/ci.yml); check obrigatório na proteção de `main` e `dev` |
 | Q3 | Análise de vulnerabilidades das dependências | E | 🟡 | Job `dependency-scan` no [ci.yml](../../.github/workflows/ci.yml) |
 | Q4 | Revisão por pares de cada PR | E | 🟡 | [template de PR](../../.github/pull_request_template.md) |
 | Q5 | Guia de contribuição | E | ✅ | [CONTRIBUTING.md](../../CONTRIBUTING.md) |
