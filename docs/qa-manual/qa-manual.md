@@ -7,7 +7,7 @@ Testes e Qualidade de Software 2026/27 · Grupo G5 · Versão 0.1 (rascunho para
 | Papel | Elemento | Responsabilidades na qualidade |
 |---|---|---|
 | Team Coordinator | Marcelo Junior | Distribuição de tarefas, cumprimento do plano |
-| Product Owner | Anderson Tsembe | Critérios de aceitação, aceitação das stories |
+| Product Owner | Anderson Tembe | Critérios de aceitação, aceitação das stories |
 | QA Engineer | Felizardo Xavier | Ferramentas de qualidade, cumprimento das práticas e das regras de IA |
 | DevOps Master | Joao Tomas | Repositório, pipelines, containers, deployment |
 
@@ -58,8 +58,8 @@ Convenção: classes `*Test` são unitárias; classes `*IT` são de integração
 
 - Um branch por story (`feature/SCRUM-n-descricao`), `main` protegido, merge só por PR.
 - CI no GitHub Actions ([ci.yml](../../.github/workflows/ci.yml)) em cada push e PR: build, testes unitários e de integração, quality gate.
-- Infraestrutura como código: [docker-compose.yml](../../docker-compose.yml).
-- CD para a VM de deployment a partir da iteração 3.
+- Infraestrutura como código: [docker-compose.yml](../../docker-compose.yml), com [docker-compose.prod.yml](../../docker-compose.prod.yml) para a VM.
+- CD: cada push no `main` que passa no CI é instalado na VM do grupo (`deti-tqs-22`) pelo job `deploy`, num runner self-hosted. A aplicação fica em http://deti-tqs-22.ua.pt (rede da UA).
 
 ## 7. Política de IA da equipa (AI1)
 
@@ -98,7 +98,7 @@ Estado: ✅ feito · 🟡 em curso · ⬜ por fazer. Cada linha liga à evidênc
 | D1 | Branch por story, main protegido | E | ⬜ | |
 | D2 | CI em cada push/PR com badge | E | 🟡 | [ci.yml](../../.github/workflows/ci.yml) |
 | D3 | Infraestrutura como código | E | ✅ | [docker-compose.yml](../../docker-compose.yml) |
-| D4 | Continuous delivery | E | ⬜ | |
+| D4 | Continuous delivery | E | 🟡 | Job `deploy` no [ci.yml](../../.github/workflows/ci.yml), http://deti-tqs-22.ua.pt |
 | AI1 | Política e declaração de IA | E | 🟡 | §7 deste manual |
 | AI2 | Instruções para agentes versionadas | E | ✅ | [AGENTS.md](../../AGENTS.md) |
 | AI3 | Revisão de PR assistida por IA | E | ⬜ | |
