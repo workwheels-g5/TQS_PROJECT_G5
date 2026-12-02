@@ -4,7 +4,7 @@ on:
   push:
     branches: ["**"]
   pull_request:
-    branches: [main]
+    branches: [main, dev]
 
 permissions:
   contents: read
@@ -52,10 +52,10 @@ jobs:
             backend/target/surefire-reports/TEST-*.xml
             backend/target/failsafe-reports/TEST-*.xml
 
-      # Fails the job when the SonarQube quality gate fails (Q2). Skipped until SONAR_TOKEN is configured.
+      # Fails the job when the SonarQube quality gate fails (Q2).
       - name: SonarQube analysis + quality gate
         if: ${{ env.SONAR_TOKEN != '' }}
-        run: ./mvnw -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.qualitygate.wait=true
+        run: ./mvnw -B org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar -Dsonar.qualitygate.wait=true
 
   frontend:
     name: Frontend - lint and build
