@@ -22,7 +22,7 @@ Testes e Qualidade de Software 2026/27 · Grupo G5 · Versão 0.1 (rascunho para
 Uma story está *Done* quando:
 
 1. Os critérios de aceitação estão cumpridos e o PO aceitou a story.
-2. O código está no `main` através de um PR aprovado por outro elemento.
+2. O código está no `dev` através de um PR aprovado por outro elemento (e chega ao `main` no PR de release da iteração).
 3. O CI está verde e o quality gate do SonarQube passou.
 4. Tem os testes indicados na tabela seguinte, ligados à story no Xray.
 5. A API nova está documentada (OpenAPI) e a documentação afetada está atualizada.
@@ -56,7 +56,7 @@ Convenção: classes `*Test` são unitárias; classes `*IT` são de integração
 
 ## 6. DevOps
 
-- Um branch por story (`feature/SCRUM-n-descricao`), `main` protegido, merge só por PR.
+- Um branch por story (`feature/SCRUM-n-descricao`) com PR para `dev`; no fim de cada iteração, PR de release `dev` → `main`. `main` e `dev` protegidos: merge só por PR, 1 aprovação, CI verde.
 - CI no GitHub Actions ([ci.yml](../../.github/workflows/ci.yml)) em cada push e PR: build, testes unitários e de integração, quality gate.
 - Infraestrutura como código: [docker-compose.yml](../../docker-compose.yml).
 - CD para a VM de deployment a partir da iteração 3.
@@ -95,7 +95,7 @@ Estado: ✅ feito · 🟡 em curso · ⬜ por fazer. Cada linha liga à evidênc
 | Q3 | Análise de vulnerabilidades das dependências | E | 🟡 | Job `dependency-scan` no [ci.yml](../../.github/workflows/ci.yml) |
 | Q4 | Revisão por pares de cada PR | E | 🟡 | [template de PR](../../.github/pull_request_template.md) |
 | Q5 | Guia de contribuição | E | ✅ | [CONTRIBUTING.md](../../CONTRIBUTING.md) |
-| D1 | Branch por story, main protegido | E | ⬜ | |
+| D1 | Branch por story, main protegido | E | ✅ | [CONTRIBUTING.md](../../CONTRIBUTING.md#branches), regras de proteção de `main` e `dev` no GitHub |
 | D2 | CI em cada push/PR com badge | E | 🟡 | [ci.yml](../../.github/workflows/ci.yml) |
 | D3 | Infraestrutura como código | E | ✅ | [docker-compose.yml](../../docker-compose.yml) |
 | D4 | Continuous delivery | E | ⬜ | |

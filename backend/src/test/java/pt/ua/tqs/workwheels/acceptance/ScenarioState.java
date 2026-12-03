@@ -9,7 +9,5 @@ import org.springframework.test.web.servlet.MvcResult;
 @ScenarioScope
 public class ScenarioState {
 
-    Long hubId;
     MvcResult lastResponse;
-    String rejectionReason;
 }
