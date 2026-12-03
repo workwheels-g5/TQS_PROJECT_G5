@@ -1,30 +1,148 @@
-# WorkWheels — Manual de Qualidade (QA Manual)
+# WorkWheels: manual de qualidade
 
-Testes e Qualidade de Software 2026/27 · Grupo G5 · Versão 1.0 (iteração 2)
+Testes e Qualidade de Software 2026/27 · Grupo G5 · Versão 1.0 (iteração 4)
 
-## 1. Equipa e papéis
+Marcelo Junior [nº mec.], Anderson Tembe [nº mec.], Felizardo Xavier [nº mec.], João Tomás Ribeiro [nº mec.]
 
-| Papel | Elemento | Responsabilidades na qualidade |
-|---|---|---|
-| Team Coordinator | Marcelo Junior | Distribuição de tarefas, cumprimento do plano |
-| Product Owner | Anderson Tsembe | Critérios de aceitação, aceitação das stories |
-| QA Engineer | Felizardo Xavier | Ferramentas de qualidade, cumprimento das práticas e das regras de IA |
-| DevOps Master | Joao Tomas | Repositório, pipelines, containers, deployment |
+Este manual diz a um novo elemento da equipa que práticas de qualidade seguimos, porquê, e onde está a evidência de cada uma. Cresce com o projeto.
 
-## 2. Gestão do projeto
+Ligações usadas ao longo do manual:
+[repositório](https://github.com/workwheels-g5/TQS_PROJECT_G5) ·
+[board Jira](https://ua-tqs-project-g5.atlassian.net/jira/software/projects/SCRUM/boards/1) ·
+[execuções do CI](https://github.com/workwheels-g5/TQS_PROJECT_G5/actions/workflows/ci.yml) ·
+[SonarCloud](https://sonarcloud.io/dashboard?id=workwheels-g5_TQS_PROJECT_G5) ·
+[Especificação do Produto](../product-specification/product-specification.md)
 
-- Scrum em Jira (projeto `SCRUM`), sprints de uma semana alinhados com as iterações. Configuração em [docs/jira/README.md](../jira/README.md).
-- Cada story tem story points, critérios de aceitação e responsável.
-- A chave da story (`SCRUM-n`) aparece no nome do branch, nas mensagens de commit e no título do PR.
+## 1 Análise de conformidade das práticas
 
-## 3. Definition of Done
+Estado: **Feito** · **Parcial** (em curso, com evidência parcial) · **Por fazer** (prática esperada ainda sem evidência; indica a story) · **Não adotado** (prática valorizada que a equipa não seguiu).
 
-Uma story está *Done* quando:
+| ID | Prática | Nível | Estado | Evidência / notas |
+|---|---|---|---|---|
+| PM1 | Gestão tipo Scrum em Jira | E | Parcial | [Board](https://ua-tqs-project-g5.atlassian.net/jira/software/projects/SCRUM/boards/1); sprints de uma semana desde o Sprint 2 (ver 2.2) |
+| PM2 | User stories com pontos e critérios de aceitação | E | Feito | [backlog.csv](../jira/backlog.csv) e [board](https://ua-tqs-project-g5.atlassian.net/jira/software/projects/SCRUM/boards/1) |
+| PM3 | Jira ligado ao Git | E | Parcial | Chave `SCRUM-n` em branches, commits e PRs (ex.: [#20](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/20)); painel *Development* depende da app GitHub for Jira (SCRUM-53) |
+| PM4 | Burndown e velocity | E | Parcial | Sprint 2 fechado e Sprint 4 iniciado no Jira; relatórios a ligar no fim do Sprint 4 |
+| PM5 | Cobertura de requisitos no Xray | E | Parcial | Job `xray-import` ([#24](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/24)); falta ativar o Xray no Jira |
+| T1 | BDD: cenários Gherkin automatizados com Cucumber | E | Parcial | Runner `AcceptanceIT` e [features/](../../backend/src/test/resources/features/) ([#23](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/23)) |
+| T2 | Testes unitários da lógica de negócio | E | Parcial | [HubServiceTest](../../backend/src/test/java/pt/ua/tqs/workwheels/hub/HubServiceTest.java) |
+| T3 | Testes de integração, separados | E | Parcial | [HubApiIT](../../backend/src/test/java/pt/ua/tqs/workwheels/hub/HubApiIT.java), failsafe no [pom.xml](../../backend/pom.xml) |
+| T4 | Testes end-to-end da UI web | E | Por fazer | SCRUM-49 (Playwright) |
+| T5 | SLOs verificados por teste de carga k6 | E | Parcial | SLOs na [Especificação do Produto](../product-specification/product-specification.md); k6 na SCRUM-48 |
+| T6 | Test-driven development | V | Por fazer | Commits *test first* a acumular nas stories de regras de negócio (ver 5.2) |
+| T7 | Pairwise testing | V | Não adotado | |
+| T8 | Verificações automáticas de acessibilidade | V | Por fazer | SCRUM-59 (axe com Playwright) |
+| T9 | Teste de contrato do feed GBFS | V | Não adotado | A concretização não publica feed GBFS |
+| T10 | Outros testes não funcionais | V | Não adotado | |
+| Q1 | Análise estática e dashboard de cobertura | E | Feito | [SonarCloud](https://sonarcloud.io/dashboard?id=workwheels-g5_TQS_PROJECT_G5), JaCoCo no [pom.xml](../../backend/pom.xml) |
+| Q2 | Quality gate bloqueante no código novo | E | Feito | `sonar.qualitygate.wait=true` no [ci.yml](../../.github/workflows/ci.yml); "Merging is blocked" em [#20](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/20) |
+| Q3 | Análise de vulnerabilidades das dependências | E | Feito | Job `dependency-scan` (OSV-Scanner) no [ci.yml](../../.github/workflows/ci.yml); vulnerabilidade detetada e corrigida em [#22](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/22) |
+| Q4 | Revisão de código por pares | E | Feito | Revisões aprovadas em [#20](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/20), [#21](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/21), [#22](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/22) |
+| Q5 | Guia de contribuição | E | Feito | [CONTRIBUTING.md](../../CONTRIBUTING.md) |
+| Q6 | Análise de imagens de containers ou outros testes de segurança | V | Por fazer | SCRUM-58 (Trivy) |
+| D1 | Feature branches, main protegido, merge por PR | E | Feito | [CONTRIBUTING.md](../../CONTRIBUTING.md#branches); bloqueio por proteção visível em [#20](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/20); fluxo definido em [#21](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/21) |
+| D2 | CI com quality gate, badge e notificação de falha | E | Feito | [ci.yml](../../.github/workflows/ci.yml), [execuções](https://github.com/workwheels-g5/TQS_PROJECT_G5/actions/workflows/ci.yml), badge no [README](../../README.md) |
+| D3 | Infraestrutura como código | E | Feito | [docker-compose.yml](../../docker-compose.yml) |
+| D4 | Continuous delivery com dados representativos | E | Parcial | Deploy do `main` na VM em [#27](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/27) (SCRUM-23); dados representativos na SCRUM-52 |
+| D5 | Staging e produção separados | V | Não adotado | Uma só VM de deployment |
+| D6 | Observabilidade com alertas sobre SLOs | V | Por fazer | O backend já expõe `/actuator/prometheus`; Prometheus e Grafana planeados |
+| AI1 | Política de IA e declaração de uso | E | Parcial | §6.1 e §6.2; declaração final na iteração 5 |
+| AI2 | Instruções versionadas para agentes | E | Feito | [AGENTS.md](../../AGENTS.md) |
+| AI3 | Revisão de código assistida por IA | E | Parcial | Revisões assistidas registadas em [#22](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/22), [#21](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/21), [#23](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/23); processo em [#28](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/28) (SCRUM-47) |
+| AI4 | Geração a partir da especificação (≥ 2 stories) | E | Por fazer | Nenhuma story gerada já integrada; previstas SCRUM-27 e SCRUM-29 (ver 6.4) |
+| AI5 | Análise crítica do contributo da IA | E | Por fazer | SCRUM-56 (iteração 5) |
+| AI6 | Coordenação de vários agentes | V | Não adotado | |
+| AI7 | Agentes no pipeline de CI | V | Não adotado | |
 
-1. Os critérios de aceitação estão cumpridos e o PO aceitou a story.
+## 2 Gestão do projeto
+
+### 2.1 Papéis atribuídos
+
+Todos os elementos desenvolvem; além disso:
+
+| Papel | Elemento |
+|---|---|
+| Team Coordinator | Marcelo Junior |
+| Product Owner | Anderson Tembe |
+| QA Engineer | Felizardo Xavier |
+| DevOps Master | João Tomás Ribeiro |
+
+### 2.2 Gestão do backlog e acompanhamento do progresso
+
+- **Ferramenta:** Jira, projeto `SCRUM`, com 10 épicos ([configuração](../jira/README.md)). Sprints de uma semana, alinhados com as iterações da cadeira; cada sprint tem datas e um objetivo.
+- **Planeamento:** no início de cada iteração a equipa revê o backlog, escolhe as stories pelo valor para o cliente e pelas dependências, e distribui-as de forma equilibrada (responsabilidade do Team Coordinator).
+- **Stories:** formato "Como … quero … para …", estimadas em story points (Fibonacci: 1, 2, 3, 5, 8), com critérios de aceitação; nas stories core os critérios são cenários Gherkin. Trabalho técnico sem valor direto para o utilizador é registado como *Task*.
+- **Aceitação:** uma story passa a *Done* quando cumpre a definição de pronto (4.1) e o Product Owner a aceita.
+- **Ligação ao Git:** a chave `SCRUM-n` aparece no nome do branch, nas mensagens de commit e no título do PR; a app GitHub for Jira mostra essa atividade no painel *Development* de cada story.
+- **Progresso:** cada sprint é fechado no Jira antes do checkpoint; o burndown e a velocity vêm desses sprints. O Sprint 3 não foi usado no Jira (as iterações 2 e 3 decorreram dentro do Sprint 2), o que se vê nos relatórios.
+
+### 2.3 Acompanhamento da cobertura de requisitos
+
+- Cada cenário Cucumber tem a tag da story (`@SCRUM-n`); ao importar os resultados, o Xray liga o teste à story. Os testes JUnit relevantes ligam-se à story no Xray com a relação *tests*.
+- Em cada build do `dev` e do `main`, o job `xray-import` do CI importa os resultados JUnit e Cucumber, criando uma *Test Execution* por build.
+- A cobertura de cada sprint consulta-se no relatório *Traceability* do Xray; as stories core sem testes são assinaladas na revisão do sprint.
+
+## 3 Gestão da qualidade do código
+
+### 3.1 Guia para contribuidores
+
+O guia completo está em [CONTRIBUTING.md](../../CONTRIBUTING.md), alinhado com as instruções para agentes em [AGENTS.md](../../AGENTS.md). As escolhas principais:
+
+- **Java:** estilo próximo do [Google Java Style](https://google.github.io/styleguide/javaguide.html), indentação de 4 espaços, 120 colunas; pacotes organizados por funcionalidade (`hub`, `vehicle`, `telemetry`, …); injeção por construtor; DTOs como records; nenhum controlador devolve entidades.
+- **Arquitetura:** a lógica de negócio depende de portas (`TelemetryPort`, `PaymentPort`), nunca de classes MQTT ou Stripe.
+- **REST:** substantivos no plural, JSON, códigos corretos (201, 404, 409 em conflito de regra de negócio, 422 em validação).
+- **Base de dados:** alterações só por uma nova migração Flyway, com o número seguinte e sem saltos; nunca se edita uma migração aplicada.
+- **TypeScript/React:** configuração ESLint do projeto, componentes funcionais e hooks, sem `any`.
+
+### 3.2 Prática de revisão de código
+
+- **Quando:** todos os PRs, sem exceção; os branches `dev` e `main` não aceitam push direto.
+- **Quem aprova:** outro elemento da equipa (1 aprovação obrigatória). Um novo commit anula a aprovação anterior.
+- **Checklist do revisor** (também no template de PR): cumpre os critérios de aceitação; tem os testes da definição de pronto e estes testam comportamento; casos limite (vazio, valores de fronteira, uso concorrente); sem segredos nem dados pessoais; nomes claros; CI verde e quality gate aprovado; achados da revisão por IA decididos.
+- **Revisão assistida por IA:** o autor (ou o revisor) corre uma revisão por IA sobre o diff seguindo a secção *Review guidelines* do [AGENTS.md](../../AGENTS.md): critérios de aceitação, testes e valores de fronteira, arquitetura, migrações, segurança e documentação. Cada achado fica registado na tabela *AI review* do template de PR (aceite ou rejeitado, e porquê); o revisor humano decide e só aprova quando todos os achados têm decisão.
+
+### 3.3 Análise estática e quality gates
+
+- **Configuração:** SonarQube Cloud ([dashboard](https://sonarcloud.io/dashboard?id=workwheels-g5_TQS_PROJECT_G5)) com cobertura JaCoCo (testes unitários e de integração juntos). A organização e a chave do projeto estão no [pom.xml](../../backend/pom.xml); a versão do scanner está fixada no CI.
+- **Quality gate no código novo:** cobertura ≥ 80 %, sem bugs nem vulnerabilidades novas, todos os *security hotspots* revistos, duplicação baixa.
+- **Porquê estes limites:** 80 % no código novo obriga a testar cada story sem exigir que o código antigo seja reescrito; zero bugs e vulnerabilidades novas porque são baratos de corrigir no próprio PR; hotspots revistos para que nenhuma decisão de segurança fique por avaliar.
+- **Bloqueio:** o job *Backend* espera pelo resultado do gate (`sonar.qualitygate.wait=true`) e falha se o gate falhar; esse job é obrigatório na proteção do `dev` e do `main`, por isso o merge fica bloqueado (ver [#20](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/20)).
+
+### 3.4 Outras regras na inspeção do código
+
+**Segurança**
+- No código: *issues* de segurança e *security hotspots* do SonarQube, revistos no próprio PR.
+- Nas dependências: o OSV-Scanner corre em cada build sobre o SBOM do backend (CycloneDX) e o lockfile do frontend; o build falha com qualquer vulnerabilidade conhecida. Quem a encontra abre um PR de correção no próprio dia (exemplo: [#22](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/22)). A equipa preferiu o OSV-Scanner ao Dependabot para evitar dezenas de PRs automáticos de versões.
+- Imagens de containers: análise com Trivy planeada (SCRUM-58).
+
+**Acessibilidade**
+- Verificações automáticas com axe nas páginas principais, dentro dos testes E2E (SCRUM-59).
+
+## 4 Pipeline de entrega contínua (CI/CD) e observabilidade
+
+### 4.1 Fluxo de desenvolvimento
+
+**Fluxo de trabalho**
+
+1. Escolher uma story no sprint do Jira, atribuí-la a si e passá-la a *In Progress*.
+2. Criar um branch a partir do `dev` atualizado: `feature/SCRUM-n-descricao` (ou `fix/`, `docs/`, `chore/`).
+3. Fazer commits pequenos, cada um começado pela chave (`SCRUM-n …`).
+4. Abrir um PR **para o `dev`** com o título `SCRUM-n …`, preencher o template e passar a story a *In Review*.
+5. Outro elemento revê; merge com **squash** só com aprovação e CI verde. Apaga-se o branch.
+6. No fim de cada iteração, um PR de release `dev` → `main` (merge commit) leva o trabalho ao `main`, que é instalado na VM; o `main` recebe a tag da iteração (`iter1`, `iter2`, …).
+
+Os branches `main` e `dev` estão protegidos: sem push direto, 1 aprovação, checks *Backend* e *Frontend* verdes, conversas resolvidas, sem force push nem eliminação, regras também para administradores.
+
+A IA entra neste fluxo como assistente do autor e na revisão do PR, sempre dentro da política da secção 6.1.
+
+**Definição de pronto (definition of done)**
+
+Uma story está pronta quando:
+
+1. Os critérios de aceitação estão cumpridos e o Product Owner aceitou a story.
 2. O código está no `dev` através de um PR aprovado por outro elemento (e chega ao `main` no PR de release da iteração).
 3. O CI está verde e o quality gate do SonarQube passou.
-4. Tem os testes indicados na tabela seguinte, ligados à story no Xray.
+4. Tem os testes da tabela seguinte, ligados à story no Xray.
 5. A API nova está documentada (OpenAPI) e a documentação afetada está atualizada.
 
 | Tipo de alteração | Testes obrigatórios |
@@ -32,120 +150,124 @@ Uma story está *Done* quando:
 | Regra de negócio (serviço de domínio) | Unitários (JUnit 5 + Mockito); TDD quando a regra é crítica |
 | Endpoint REST | Teste de controlador (`@WebMvcTest`) + teste de integração (`*IT`) |
 | Persistência | Teste de integração com PostgreSQL em Testcontainers |
-| Adaptador (MQTT, Stripe) | Teste de integração com Mosquitto em Testcontainers / gateway simulado |
+| Adaptador (MQTT, pagamentos) | Teste de integração com Mosquitto em Testcontainers / gateway simulado |
 | Story core com Gherkin | Cenários automatizados com Cucumber |
 | Fluxo de UI core | E2E com Playwright (workflow próprio, não em todos os builds) |
 
-## 4. Estratégia de testes
+### 4.2 Pipeline de CI/CD e ferramentas
 
-| Nível | Ferramenta | Onde corre | Comando |
+**Integração contínua** ([ci.yml](../../.github/workflows/ci.yml), [execuções](https://github.com/workwheels-g5/TQS_PROJECT_G5/actions/workflows/ci.yml))
+
+- **Gatilhos:** cada push, em qualquer branch, e cada PR para `dev` ou `main`.
+- **Job Backend:** `./mvnw verify` (unitários com surefire, integração e Cucumber com failsafe e Testcontainers, relatório JaCoCo), publicação dos relatórios de testes, artefactos JUnit e Cucumber, e análise SonarQube à espera do quality gate.
+- **Job Frontend:** `npm ci`, lint e build.
+- **Job Dependency scan:** SBOM do backend e OSV-Scanner sobre backend e frontend.
+- **Job Xray:** importa os resultados para o Xray nos pushes para `dev` e `main` (ver 2.3).
+- **Falhas:** o GitHub notifica por e-mail quem fez o push quando o workflow falha; o estado aparece no PR e no badge do [README](../../README.md).
+
+**Entrega contínua**
+
+- Containers: backend, frontend, PostgreSQL e Mosquitto, descritos em [docker-compose.yml](../../docker-compose.yml) (infraestrutura como código).
+- Cada merge no `main` que passa no CI é instalado na VM do grupo (`deti-tqs-22.ua.pt`, rede da UA) por um job de deploy num runner self-hosted ([#27](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/27), SCRUM-23), carregado com dados representativos e sintéticos (SCRUM-52).
+- Ambientes: uma só VM (produção); não há staging separado.
+
+### 4.3 Observabilidade do sistema
+
+- O backend expõe `/actuator/health` e `/actuator/prometheus` (Micrometer).
+- Planeado (D6): Prometheus e Grafana no docker-compose, com painéis para os SLOs da [Especificação do Produto](../product-specification/product-specification.md) (latência p95 da API, taxa de erros, atraso da telemetria) e um alerta por SLO.
+
+### 4.4 Repositório de artefactos
+
+Não usado: as imagens são construídas na própria VM a partir do `main`.
+
+## 5 Testes contínuos
+
+### 5.1 Estratégia geral de testes e prática de desenvolvimento de testes
+
+| Nível | Ferramenta | Quando corre | Comando |
 |---|---|---|---|
 | Unitários | JUnit 5, Mockito, AssertJ | Cada push (surefire) | `./mvnw test` |
 | Integração | Spring Boot Test, Testcontainers | Cada push (failsafe) | `./mvnw verify` |
-| Aceitação (BDD) | Cucumber | Cada push | `./mvnw verify` |
-| E2E | Playwright | Nightly / manual | *a definir (I4)* |
-| Carga | k6 com thresholds dos SLOs | Manual / antes de cada release | *a definir (I4)* |
+| Aceitação (BDD) | Cucumber + MockMvc | Cada push (failsafe) | `./mvnw verify` |
+| E2E | Playwright | Workflow próprio (nightly / manual) | a definir na SCRUM-49 |
+| Carga | k6 com thresholds dos SLOs | Antes de cada release, contra a VM | a definir na SCRUM-48 |
 
-Convenção: classes `*Test` são unitárias; classes `*IT` são de integração e só correm na fase `verify`.
+- Os testes unitários, de integração e de aceitação correm em cada push e fazem parte do job *Backend*, que é obrigatório para o merge: um teste a falhar bloqueia o PR.
+- BDD nas stories core (5.3); TDD nas regras de negócio críticas (5.2).
+- **Dados de teste:** só dados sintéticos (e-mails `@altamar.example`, nomes e matrículas fictícios). Os testes de integração partem de uma base de dados conhecida (migrações Flyway e reposição dos dados antes de cada cenário) e não dependem da ordem em que correm. Serviços externos (broker MQTT, pagamentos) são substituídos por Testcontainers ou por um gateway simulado.
+- **Defeitos:** um defeito encontrado depois do merge regista-se no Jira como *Bug*, ligado à story; a correção traz primeiro um teste que falha e reproduz o defeito. Um teste instável (*flaky*) é tratado como defeito e não se desativa sem um *Bug* aberto.
 
-### 4.1 Cenários de aceitação
+### 5.2 Testes para programadores (unitários, integração, API)
 
-- Cada story core tem um ficheiro `backend/src/test/resources/features/<story>.feature` com a tag da story (`@SCRUM-n`). O texto dos cenários é o dos critérios de aceitação do Jira e não se altera para o teste passar.
-- Os passos ficam em classes `*Steps` no pacote `acceptance` e usam a API REST (MockMvc), não os repositórios, para testar o comportamento visível.
-- Cenários de stories ainda não implementadas levam a tag `@wip` e não correm.
+- **Unitários (caixa aberta):** obrigatórios para cada regra de negócio, incluindo os valores de fronteira (ex.: bateria 19 % recusada, 20 % aceite). Usam Mockito para isolar o domínio dos repositórios e adaptadores. Classes `*Test`.
+- **Integração:** classes `*IT`, só na fase `verify` (failsafe), por isso ficam separados dos unitários no build.
+  - Persistência e API REST: `@SpringBootTest` com MockMvc e PostgreSQL em Testcontainers, sobre o esquema criado pelas migrações Flyway.
+  - Adaptador do simulador: Mosquitto real em Testcontainers; o adaptador MQTT é o único a conhecer o broker.
+  - Pagamentos: gateway simulado por trás do `PaymentPort`.
+- **TDD:** nas regras críticas, o commit com os testes vem antes do commit com o código (*test first*), para ficar visível no histórico.
 
-### 4.2 Dados de teste
+### 5.3 Testes de aceitação
 
-- Só dados sintéticos: e-mails `@altamar.example`, nomes e matrículas fictícios. Nunca dados pessoais reais.
-- Os testes de integração começam de uma base de dados conhecida (migrações Flyway + limpeza antes de cada cenário) e não dependem da ordem em que correm.
-- Serviços externos (Stripe, broker MQTT) são substituídos por Testcontainers ou por um gateway simulado; nenhum teste chama serviços reais.
+- **Que stories:** todas as stories core com critérios de aceitação em Gherkin.
+- **Quem e quando:** o Product Owner escreve os cenários no Jira quando a story entra no sprint; o programador copia-os para `backend/src/test/resources/features/<story>.feature`, com a tag `@SCRUM-n`, sem alterar o texto.
+- **Automação:** Cucumber com o runner `AcceptanceIT`; os passos ficam em classes `*Steps` do pacote `acceptance` e usam a API REST (MockMvc), não os repositórios. Cenários de stories ainda não implementadas têm a tag `@wip` e não correm.
+- **UI web:** os fluxos core da UI são testados com Playwright, sem Cucumber (SCRUM-49).
+- **Xray:** ver 2.3.
 
-### 4.3 Rastreabilidade (Xray)
+### 5.4 Testes não funcionais
 
-- Em cada build do `dev` e do `main` o CI importa os resultados JUnit e Cucumber para o Xray (job `xray-import`), criando uma *Test Execution* por build.
-- Os cenários Cucumber ficam ligados à story pela tag `@SCRUM-n`; os testes JUnit relevantes ligam-se à story no Xray com a relação *tests*.
-- A cobertura de requisitos de cada sprint consulta-se no relatório *Traceability* do Xray.
+- **Desempenho:** k6 no fluxo crítico "ver disponibilidade → reservar → iniciar viagem", com thresholds iguais aos SLOs da [Especificação do Produto](../product-specification/product-specification.md) (latência p95 e taxa de erros); o teste falha se um threshold falhar (SCRUM-48). Os resultados ficam ligados neste manual.
+- **Acessibilidade:** axe nas páginas principais, dentro do workflow E2E (SCRUM-59).
 
-### 4.4 Defeitos
+### 5.5 Outras técnicas de teste
 
-- Um defeito encontrado depois do merge regista-se no Jira como *Bug*, ligado à story afetada, com passos para reproduzir.
-- A correção traz primeiro um teste que falha e reproduz o defeito (teste de regressão) e só depois o código que o corrige.
-- Um teste instável (*flaky*) é tratado como defeito: não se desativa sem um *Bug* aberto no Jira.
+Nenhuma adotada até agora. Pairwise testing pode justificar-se nas regras de reserva (bateria × estado × quota do departamento × horário).
 
-## 5. Qualidade de código
+### 5.6 Testes exploratórios
 
-- **SonarQube (SonarCloud)** com cobertura JaCoCo; quality gate no código novo: cobertura ≥ 80 %, sem bugs nem vulnerabilidades novas, todos os *security hotspots* revistos. O PR não pode ser integrado se o gate falhar.
-- **OSV-Scanner** no CI: em cada build verifica as dependências do backend (Maven) e do frontend (npm) contra a base de dados OSV; o build falha se houver uma vulnerabilidade conhecida. Não abre pull requests automáticos (a equipa optou por não usar o Dependabot).
-- **Revisão de código:** todos os PRs são aprovados por outro elemento. Guia em [CONTRIBUTING.md](../../CONTRIBUTING.md).
+Sessões curtas antes de cada release, sobre o fluxo do colaborador e do operador na VM; cada problema encontrado vira um *Bug* no Jira com um teste automático que o reproduz.
 
-## 6. DevOps
+## 6 IA e agentes na engenharia de qualidade
 
-- Um branch por story (`feature/SCRUM-n-descricao`) com PR para `dev`; no fim de cada iteração, PR de release `dev` → `main`. `main` e `dev` protegidos: merge só por PR, 1 aprovação, CI verde.
-- CI no GitHub Actions ([ci.yml](../../.github/workflows/ci.yml)) em cada push e PR: build, testes unitários e de integração, quality gate.
-- Infraestrutura como código: [docker-compose.yml](../../docker-compose.yml).
-- CD para a VM de deployment a partir da iteração 3.
+### 6.1 Política da equipa para o uso de IA
 
-## 7. Política de IA da equipa (AI1)
-
-1. Podemos usar assistentes e agentes de IA em código, testes, documentação e revisões.
-2. **Quem abre o PR é responsável** por cada linha, escrita por si ou por IA, e tem de a saber explicar.
-3. Os agentes nunca fazem merge: um humano aprova sempre o PR.
+1. Podemos usar assistentes e agentes de IA em código de produção, testes, documentação e revisões.
+2. **Quem abre o PR é responsável** por cada linha, escrita por si ou por IA, e tem de a saber explicar em qualquer checkpoint.
+3. Os agentes nunca fazem merge nem aprovam PRs: um humano aprova sempre.
 4. Não se dão à IA segredos, credenciais nem dados pessoais. Só dados de teste sintéticos.
 5. O uso de IA é indicado no template do PR (nenhum / assistido / geração a partir da especificação).
-6. Cada PR recebe uma revisão por IA; o autor regista no PR que achados aceitou e quais rejeitou, e porquê (ver 7.1).
-7. Pelo menos duas stories são geradas por um agente a partir dos cenários Gherkin (AI4); o CI e a revisão humana decidem.
-8. As instruções para agentes estão versionadas em [AGENTS.md](../../AGENTS.md) e seguem este manual.
+6. Cada PR recebe uma revisão por IA; os achados ficam registados na tabela *AI review* do PR, aceites ou rejeitados, com o motivo (3.2).
+7. Pelo menos duas stories são geradas por um agente a partir dos cenários Gherkin (6.4); o CI e a revisão humana decidem.
+8. As instruções para agentes estão em [AGENTS.md](../../AGENTS.md) e seguem este manual.
 
-### 7.1 Registo da revisão por IA
+Conselho para quem chega: peça à IA alterações pequenas e com testes, leia o diff inteiro antes do commit e corra `./mvnw verify` localmente; se não conseguir explicar uma linha, não a submeta.
 
-O autor corre a revisão por IA sobre o diff do PR e publica um comentário com esta forma:
+### 6.2 Declaração de uso de IA
 
-```markdown
-### Revisão por IA (<ferramenta>)
-| # | Achado | Decisão | Motivo |
-|---|---|---|---|
-| 1 | <resumo do achado> | ✅ Aceite / ❌ Rejeitado | <porquê; commit da correção se aceite> |
-```
+Registo atualizado a cada iteração a partir da secção *AI use* dos PRs; fecha na iteração 5, com a análise da secção 6.6.
 
-O revisor humano confirma que todos os achados têm decisão antes de aprovar (*checklist* do template de PR).
-
-### 7.2 Declaração de uso de IA
-
-Registo atualizado a cada iteração a partir da secção *AI use* dos PRs. A versão final, com a análise crítica (AI5), fecha na iteração 5.
-
-| Ferramenta | Usada para | Exemplos (PR) |
+| Ferramenta ou agente (modelo) | Usado para | Como foi verificado |
 |---|---|---|
-| Claude Code (Anthropic) | Walking skeleton, pipeline de CI, documentação, configuração de Cucumber e Xray, fluxo de branches | #1, #16, #21, #22, #23, #24 |
-| Claude (Anthropic) | Configuração do SonarCloud | #20 |
-| Agente de geração a partir da especificação (AI4) | Story "Registar trotinetes num hub", gerada a partir do Gherkin `register-scooter.feature` | #19 |
+| Claude Code (Anthropic) | Walking skeleton, pipeline de CI, documentação, Cucumber, importação para o Xray, fluxo de branches, adaptador MQTT ([#1](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/1), [#16](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/16), [#21](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/21)–[#26](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/26)) | Leitura do diff pelo autor, `./mvnw verify` local, CI e revisão de outro elemento |
+| Claude (Anthropic) | Configuração do SonarCloud ([#20](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/20)); revisões assistidas de PRs ([#21](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/21)–[#26](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/26)) | Resultado do quality gate; cada achado decidido pelo revisor humano |
+| Claude (Anthropic) | Redação da Especificação do Produto | Revisão pelo Product Owner e pela equipa |
 
-## 8. Tabela de conformidade
+### 6.3 Instruções e coordenação de agentes
 
-Estado: ✅ feito · 🟡 em curso · ⬜ por fazer. Cada linha liga à evidência.
+- O [AGENTS.md](../../AGENTS.md) cobre o projeto e a estrutura, os comandos de build e teste, as regras (branches, segredos, portas, migrações, DTOs), a definição de pronto, a geração a partir da especificação e as regras de revisão por IA.
+- É mantido pelo QA Engineer. Qualquer PR que mude uma regra deste manual atualiza também o AGENTS.md no mesmo PR; se discordarem, este manual prevalece e a diferença é assinalada no PR.
+- Não usamos vários agentes coordenados (AI6 não adotada).
 
-| ID | Prática | Nível | Estado | Evidência |
-|---|---|---|---|---|
-| PM1 | Scrum em Jira (backlog, sprint, board) | E | 🟡 | *link do board Jira* |
-| PM2 | Stories com SP e critérios de aceitação | E | 🟡 | [backlog.csv](../jira/backlog.csv) |
-| PM3 | Jira ligado ao Git | E | ⬜ | |
-| PM4 | Burndown e velocity | E | ⬜ | |
-| PM5 | Cobertura de requisitos no Xray | E | ⬜ | |
-| T1 | Gherkin + Cucumber nas stories core | E | ⬜ | |
-| T2 | Testes unitários da lógica de negócio | E | 🟡 | [HubServiceTest](../../backend/src/test/java/pt/ua/tqs/workwheels/hub/HubServiceTest.java) |
-| T3 | Testes de integração separados | E | 🟡 | [HubApiIT](../../backend/src/test/java/pt/ua/tqs/workwheels/hub/HubApiIT.java), failsafe no [pom.xml](../../backend/pom.xml) |
-| T4 | E2E da UI | E | ⬜ | |
-| T5 | SLOs + teste de carga k6 | E | 🟡 | SLOs na [Especificação §7](../product-specification/product-specification.md) |
-| Q1 | Análise estática com cobertura | E | ✅ | [Dashboard SonarCloud](https://sonarcloud.io/dashboard?id=workwheels-g5_TQS_PROJECT_G5), cobertura JaCoCo configurada no [pom.xml](../../backend/pom.xml) |
-| Q2 | Quality gate que bloqueia o merge | E | ✅ | `sonar.qualitygate.wait=true` no job Backend do [ci.yml](../../.github/workflows/ci.yml); check obrigatório na proteção de `main` e `dev` |
-| Q3 | Análise de vulnerabilidades das dependências | E | 🟡 | Job `dependency-scan` no [ci.yml](../../.github/workflows/ci.yml) |
-| Q4 | Revisão por pares de cada PR | E | 🟡 | [template de PR](../../.github/pull_request_template.md) |
-| Q5 | Guia de contribuição | E | ✅ | [CONTRIBUTING.md](../../CONTRIBUTING.md) |
-| D1 | Branch por story, main protegido | E | ✅ | [CONTRIBUTING.md](../../CONTRIBUTING.md#branches), regras de proteção de `main` e `dev` no GitHub |
-| D2 | CI em cada push/PR com badge | E | 🟡 | [ci.yml](../../.github/workflows/ci.yml) |
-| D3 | Infraestrutura como código | E | ✅ | [docker-compose.yml](../../docker-compose.yml) |
-| D4 | Continuous delivery | E | ⬜ | |
-| AI1 | Política e declaração de IA | E | 🟡 | §7 deste manual |
-| AI2 | Instruções para agentes versionadas | E | ✅ | [AGENTS.md](../../AGENTS.md) |
-| AI3 | Revisão de PR assistida por IA | E | ⬜ | |
-| AI4 | Geração a partir da especificação (≥ 2 stories) | E | ⬜ | |
-| AI5 | Análise crítica do contributo da IA | E | ⬜ | |
+### 6.4 Geração a partir da especificação
+
+- **Ligação aos requisitos:** os critérios de aceitação de cada story core são cenários Gherkin. O agente recebe o `.feature` (que não pode alterar) e as regras do AGENTS.md, e produz os passos Cucumber, o código de produção e os testes, num PR com a chave da story e a indicação de que foi gerado.
+- **Estado:** nenhuma story gerada está ainda integrada. A SCRUM-27 (registar trotinetes) foi gerada a partir de [register-scooter.feature](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/19), mas o PR [#19](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/19) foi fechado sem merge e será reaberto; a SCRUM-29 (ver trotinetes disponíveis) é a segunda candidata.
+- **Correções:** a registar aqui, com ligação aos PRs, à medida que as stories geradas forem revistas.
+
+### 6.5 Agentes no pipeline de CI
+
+Não adotado (AI7). Nenhum agente corre no pipeline, e nenhum tem permissão para aprovar ou fazer merge.
+
+### 6.6 Análise crítica do contributo da IA
+
+A escrever na iteração 5 (SCRUM-56), com dados: percentagem de alterações integradas feitas sobretudo por IA (a partir da secção *AI use* dos PRs), achados da revisão por IA aceites e rejeitados, defeitos ou retrabalho causados por código gerado, e falhas do quality gate em alterações geradas. Termina com o que a equipa faria de forma diferente.
