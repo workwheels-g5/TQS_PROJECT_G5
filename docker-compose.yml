@@ -43,11 +43,18 @@ services:
     ports:
       - "3000:80"
 
-  # simulator:            # I2 - see simulator/README.md
-  #   build: ./simulator
-  #   environment:
-  #     MQTT_URL: tcp://broker:1883
-  #   depends_on: [broker]
+
+  simulator:
+    build: ./simulator
+    environment:
+      MQTT_URL: tcp://broker:1883
+      SIMULATION_INTERVAL: "5"
+      FAULT_PROBABILITY: "0.05"
+    depends_on:
+      - broker
+    restart: unless-stopped
+
+
 
 volumes:
   db-data:
