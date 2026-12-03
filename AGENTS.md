@@ -27,8 +27,8 @@ docker compose up --build          # UI :3000, API :8080
 
 ## Rules
 
-- Work on a branch `feature/SCRUM-<n>-<short-desc>`; start every commit message and the PR title with `SCRUM-<n>`.
-- Never push to `main`, never merge, never approve PRs. A human approves every merge.
+- Work on a branch `feature/SCRUM-<n>-<short-desc>` created from `dev`, and open the PR into `dev`; start every commit message and the PR title with `SCRUM-<n>`.
+- Never push to `main` or `dev`, never merge, never approve PRs. A human approves every merge.
 - Never commit secrets; never put real personal data in code, fixtures or prompts. Use synthetic data.
 - Business logic depends on ports (`TelemetryPort`, `PaymentPort`), never directly on MQTT or Stripe classes.
 - Schema changes only through a new Flyway migration (`V<n>__description.sql`); never edit an applied migration. `ddl-auto` stays `validate`.
