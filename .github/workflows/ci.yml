@@ -135,7 +135,7 @@ jobs:
       - name: Authenticate
         if: steps.creds.outputs.present == 'true'
         run: |
-          token=$(curl -sf -H "Content-Type: application/json" -X POST \
+          token=$(curl --silent --show-error --fail-with-body -H "Content-Type: application/json" -X POST \
             --data "{\"client_id\":\"$XRAY_CLIENT_ID\",\"client_secret\":\"$XRAY_CLIENT_SECRET\"}" \
             "$XRAY_API/authenticate" | tr -d '"')
           echo "::add-mask::$token"
@@ -145,13 +145,13 @@ jobs:
         if: steps.creds.outputs.present == 'true'
         run: |
           python3 .github/scripts/merge-junit.py junit.xml $(find results/junit-results -name 'TEST-*.xml')
-          curl -sf -H "Authorization: Bearer $XRAY_TOKEN" -H "Content-Type: text/xml" -X POST \
+          curl --silent --show-error --fail-with-body -H "Authorization: Bearer $XRAY_TOKEN" -H "Content-Type: text/xml" -X POST \
             --data-binary @junit.xml \
             "$XRAY_API/import/execution/junit?projectKey=$JIRA_PROJECT&revision=$GITHUB_SHA"
 
       - name: Import Cucumber results
         if: steps.creds.outputs.present == 'true' && hashFiles('results/cucumber-results/cucumber.json') != ''
         run: |
-          curl -sf -H "Authorization: Bearer $XRAY_TOKEN" -H "Content-Type: application/json" -X POST \
+          curl --silent --show-error --fail-with-body -H "Authorization: Bearer $XRAY_TOKEN" -H "Content-Type: application/json" -X POST \
             --data-binary @results/cucumber-results/cucumber.json \
             "$XRAY_API/import/execution/cucumber"
