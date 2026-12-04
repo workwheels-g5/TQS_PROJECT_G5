@@ -7,7 +7,7 @@ Testes e Qualidade de Software 2026/27 · Grupo G5 · Versão 0.1 (rascunho para
 | Papel | Elemento | Responsabilidades na qualidade |
 |---|---|---|
 | Team Coordinator | Marcelo Junior | Distribuição de tarefas, cumprimento do plano |
-| Product Owner | Anderson Tsembe | Critérios de aceitação, aceitação das stories |
+| Product Owner | Anderson Tembe | Critérios de aceitação, aceitação das stories |
 | QA Engineer | Felizardo Xavier | Ferramentas de qualidade, cumprimento das práticas e das regras de IA |
 | DevOps Master | Joao Tomas | Repositório, pipelines, containers, deployment |
 
@@ -22,7 +22,7 @@ Testes e Qualidade de Software 2026/27 · Grupo G5 · Versão 0.1 (rascunho para
 Uma story está *Done* quando:
 
 1. Os critérios de aceitação estão cumpridos e o PO aceitou a story.
-2. O código está no `main` através de um PR aprovado por outro elemento.
+2. O código está no `dev` através de um PR aprovado por outro elemento (e chega ao `main` no PR de release da iteração).
 3. O CI está verde e o quality gate do SonarQube passou.
 4. Tem os testes indicados na tabela seguinte, ligados à story no Xray.
 5. A API nova está documentada (OpenAPI) e a documentação afetada está atualizada.
@@ -56,10 +56,10 @@ Convenção: classes `*Test` são unitárias; classes `*IT` são de integração
 
 ## 6. DevOps
 
-- Um branch por story (`feature/SCRUM-n-descricao`), `main` protegido, merge só por PR.
+- Um branch por story (`feature/SCRUM-n-descricao`) com PR para `dev`; no fim de cada iteração, PR de release `dev` → `main`. `main` e `dev` protegidos: merge só por PR, 1 aprovação, CI verde.
 - CI no GitHub Actions ([ci.yml](../../.github/workflows/ci.yml)) em cada push e PR: build, testes unitários e de integração, quality gate.
-- Infraestrutura como código: [docker-compose.yml](../../docker-compose.yml).
-- CD para a VM de deployment a partir da iteração 3.
+- Infraestrutura como código: [docker-compose.yml](../../docker-compose.yml), com [docker-compose.prod.yml](../../docker-compose.prod.yml) para a VM.
+- CD: cada merge no `main` (release `dev` → `main`) que passa no CI é instalado na VM do grupo (`deti-tqs-22`) pelo job `deploy`, num runner self-hosted. A aplicação fica em http://deti-tqs-22.ua.pt (rede da UA).
 
 ## 7. Política de IA da equipa (AI1)
 
@@ -84,8 +84,8 @@ Estado: ✅ feito · 🟡 em curso · ⬜ por fazer. Cada linha liga à evidênc
 | PM2 | Stories com SP e critérios de aceitação | E | 🟡 | [backlog.csv](../jira/backlog.csv) |
 | PM3 | Jira ligado ao Git | E | ⬜ | |
 | PM4 | Burndown e velocity | E | ⬜ | |
-| PM5 | Cobertura de requisitos no Xray | E | ⬜ | |
-| T1 | Gherkin + Cucumber nas stories core | E | ⬜ | |
+| PM5 | Cobertura de requisitos no Xray | E | 🟡 | Job `xray-import` no [ci.yml](../../.github/workflows/ci.yml) (JUnit + Cucumber em cada build do `dev`/`main`) |
+| T1 | Gherkin + Cucumber nas stories core | E | 🟡 | Runner [AcceptanceIT](../../backend/src/test/java/pt/ua/tqs/workwheels/acceptance/AcceptanceIT.java), cenários em [features/](../../backend/src/test/resources/features/), relatório `cucumber-results` no CI |
 | T2 | Testes unitários da lógica de negócio | E | 🟡 | [HubServiceTest](../../backend/src/test/java/pt/ua/tqs/workwheels/hub/HubServiceTest.java) |
 | T3 | Testes de integração separados | E | 🟡 | [HubApiIT](../../backend/src/test/java/pt/ua/tqs/workwheels/hub/HubApiIT.java), failsafe no [pom.xml](../../backend/pom.xml) |
 | T4 | E2E da UI | E | ⬜ | |
@@ -95,10 +95,10 @@ Estado: ✅ feito · 🟡 em curso · ⬜ por fazer. Cada linha liga à evidênc
 | Q3 | Análise de vulnerabilidades das dependências | E | 🟡 | Job `dependency-scan` no [ci.yml](../../.github/workflows/ci.yml) |
 | Q4 | Revisão por pares de cada PR | E | 🟡 | [template de PR](../../.github/pull_request_template.md) |
 | Q5 | Guia de contribuição | E | ✅ | [CONTRIBUTING.md](../../CONTRIBUTING.md) |
-| D1 | Branch por story, main protegido | E | ⬜ | |
+| D1 | Branch por story, main protegido | E | ✅ | [CONTRIBUTING.md](../../CONTRIBUTING.md#branches), regras de proteção de `main` e `dev` no GitHub |
 | D2 | CI em cada push/PR com badge | E | 🟡 | [ci.yml](../../.github/workflows/ci.yml) |
 | D3 | Infraestrutura como código | E | ✅ | [docker-compose.yml](../../docker-compose.yml) |
-| D4 | Continuous delivery | E | ⬜ | |
+| D4 | Continuous delivery | E | 🟡 | Job `deploy` no [ci.yml](../../.github/workflows/ci.yml), http://deti-tqs-22.ua.pt |
 | AI1 | Política e declaração de IA | E | 🟡 | §7 deste manual |
 | AI2 | Instruções para agentes versionadas | E | ✅ | [AGENTS.md](../../AGENTS.md) |
 | AI3 | Revisão de PR assistida por IA | E | ⬜ | |

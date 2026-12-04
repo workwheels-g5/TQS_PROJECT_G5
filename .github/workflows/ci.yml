@@ -5,6 +5,7 @@ on:
     branches: ["**"]
   pull_request:
     branches: [main, dev]
+  workflow_dispatch: # "Run workflow" on main redeploys without a new commit
 
 permissions:
   contents: read
@@ -51,6 +52,16 @@ jobs:
           path: |
             backend/target/surefire-reports/TEST-*.xml
             backend/target/failsafe-reports/TEST-*.xml
+
+      - name: Upload Cucumber results (imported into Xray)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cucumber-results
+          path: |
+            backend/target/cucumber.json
+            backend/target/cucumber.html
+          if-no-files-found: ignore
 
       # Fails the job when the SonarQube quality gate fails (Q2).
       - name: SonarQube analysis + quality gate
@@ -124,3 +135,94 @@ jobs:
 
       - name: Build simulator Docker image
         run: docker build -t workwheels-simulator .
+
+  # PM5: imports the test results into Xray (requirements coverage per story).
+  # Only for dev/main so that each integrated build is one Test Execution in Jira.
+  # Skipped until the XRAY_CLIENT_ID / XRAY_CLIENT_SECRET secrets are configured.
+  xray-import:
+    name: Import test results into Xray
+    needs: backend
+    if: ${{ always() && github.event_name == 'push' && (github.ref_name == 'dev' || github.ref_name == 'main') }}
+    runs-on: ubuntu-latest
+    env:
+      XRAY_CLIENT_ID: ${{ secrets.XRAY_CLIENT_ID }}
+      XRAY_CLIENT_SECRET: ${{ secrets.XRAY_CLIENT_SECRET }}
+      XRAY_API: https://xray.cloud.getxray.app/api/v2
+      JIRA_PROJECT: SCRUM
+    steps:
+      - name: Check Xray credentials
+        id: creds
+        run: echo "present=${{ env.XRAY_CLIENT_ID != '' && env.XRAY_CLIENT_SECRET != '' }}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        if: steps.creds.outputs.present == 'true'
+
+      - uses: actions/download-artifact@v4
+        if: steps.creds.outputs.present == 'true'
+        with:
+          path: results
+
+      - name: Authenticate
+        if: steps.creds.outputs.present == 'true'
+        run: |
+          token=$(curl --silent --show-error --fail-with-body -H "Content-Type: application/json" -X POST \
+            --data "{\"client_id\":\"$XRAY_CLIENT_ID\",\"client_secret\":\"$XRAY_CLIENT_SECRET\"}" \
+            "$XRAY_API/authenticate" | tr -d '"')
+          echo "::add-mask::$token"
+          echo "XRAY_TOKEN=$token" >> "$GITHUB_ENV"
+
+      - name: Import JUnit results
+        if: steps.creds.outputs.present == 'true'
+        run: |
+          python3 .github/scripts/merge-junit.py junit.xml $(find results/junit-results -name 'TEST-*.xml')
+          curl --silent --show-error --fail-with-body -H "Authorization: Bearer $XRAY_TOKEN" -H "Content-Type: text/xml" -X POST \
+            --data-binary @junit.xml \
+            "$XRAY_API/import/execution/junit?projectKey=$JIRA_PROJECT&revision=$GITHUB_SHA"
+
+      - name: Import Cucumber results
+        if: steps.creds.outputs.present == 'true' && hashFiles('results/cucumber-results/cucumber.json') != ''
+        run: |
+          curl --silent --show-error --fail-with-body -H "Authorization: Bearer $XRAY_TOKEN" -H "Content-Type: application/json" -X POST \
+            --data-binary @results/cucumber-results/cucumber.json \
+            "$XRAY_API/import/execution/cucumber"
+
+  # D4: every push to main that passes the jobs above is deployed to the group VM with Docker Compose.
+  # Runs on the self-hosted runner installed on deti-tqs-22 (the VM is only reachable inside the UA network).
+  deploy:
+    name: Deploy to deti-tqs-22
+    needs: [backend, frontend, dependency-scan]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: [self-hosted, deti-tqs-22]
+    concurrency:
+      group: deploy-vm
+      cancel-in-progress: false
+    env:
+      DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+    steps:
+      # Without the secret, compose would fall back to the development password, and PostgreSQL keeps
+      # the password it was first started with.
+      - name: Check the DB_PASSWORD secret is set
+        run: test -n "$DB_PASSWORD" || { echo "::error::Add the DB_PASSWORD repository secret"; exit 1; }
+
+      - uses: actions/checkout@v4
+
+      # docker-compose.prod.yml uses !reset / !override, which need Docker Compose 2.24 or newer.
+      - name: Show the Docker Compose version
+        run: docker compose version
+
+      - name: Build and start the stack
+        run: docker compose -p workwheels -f docker-compose.yml -f docker-compose.prod.yml up -d --build --remove-orphans
+
+      # The backend only listens on localhost; users reach the UI and /api through nginx on port 80.
+      - name: Wait until the backend is healthy
+        run: curl --fail --silent --retry 30 --retry-delay 5 --retry-all-errors http://localhost:8080/actuator/health
+
+      - name: Check the UI and the API through nginx
+        run: |
+          curl --fail --silent --output /dev/null http://localhost/
+          curl --fail --silent --output /dev/null http://localhost/api/hubs
+
+      # The VM has few resources: drop the images this deployment replaced.
+      - name: Remove old images
+        if: always()
+        run: docker image prune -f
