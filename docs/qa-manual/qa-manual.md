@@ -42,8 +42,8 @@ Estado: **Feito** · **Parcial** (em curso, com evidência parcial) · **Por faz
 | Q6 | Análise de imagens de containers ou outros testes de segurança | V | Por fazer | SCRUM-58 (Trivy) |
 | D1 | Feature branches, main protegido, merge por PR | E | Feito | [CONTRIBUTING.md](../../CONTRIBUTING.md#branches); bloqueio por proteção visível em [#20](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/20); fluxo definido em [#21](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/21) |
 | D2 | CI com quality gate, badge e notificação de falha | E | Feito | [ci.yml](../../.github/workflows/ci.yml), [execuções](https://github.com/workwheels-g5/TQS_PROJECT_G5/actions/workflows/ci.yml), badge no [README](../../README.md) |
-| D3 | Infraestrutura como código | E | Feito | [docker-compose.yml](../../docker-compose.yml) |
-| D4 | Continuous delivery com dados representativos | E | Parcial | Deploy do `main` na VM em [#27](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/27) (SCRUM-23); dados representativos na SCRUM-52 |
+| D3 | Infraestrutura como código | E | Feito | [docker-compose.yml](../../docker-compose.yml), [docker-compose.prod.yml](../../docker-compose.prod.yml) |
+| D4 | Continuous delivery com dados representativos | E | Parcial | Job `deploy` do `main` na VM, http://deti-tqs-22.ua.pt/ ([#27](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/27), SCRUM-23); dados representativos na SCRUM-52 |
 | D5 | Staging e produção separados | V | Não adotado | Uma só VM de deployment |
 | D6 | Observabilidade com alertas sobre SLOs | V | Por fazer | O backend já expõe `/actuator/prometheus`; Prometheus e Grafana planeados |
 | AI1 | Política de IA e declaração de uso | E | Parcial | §6.1 e §6.2; declaração final na iteração 5 |
@@ -167,8 +167,9 @@ Uma story está pronta quando:
 
 **Entrega contínua**
 
-- Containers: backend, frontend, PostgreSQL e Mosquitto, descritos em [docker-compose.yml](../../docker-compose.yml) (infraestrutura como código).
-- Cada merge no `main` que passa no CI é instalado na VM do grupo (`deti-tqs-22.ua.pt`, rede da UA) por um job de deploy num runner self-hosted ([#27](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/27), SCRUM-23), carregado com dados representativos e sintéticos (SCRUM-52).
+- Containers: backend, frontend, PostgreSQL e Mosquitto, descritos em [docker-compose.yml](../../docker-compose.yml) (infraestrutura como código), com [docker-compose.prod.yml](../../docker-compose.prod.yml) para a VM.
+- **Job Deploy:** cada merge no `main` (release `dev` → `main`) que passa no CI é instalado na VM do grupo (`deti-tqs-22`) pelo job `deploy`, num runner self-hosted ([#27](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/27), SCRUM-23). No fim, o job confirma que o backend está saudável e que a UI e `/api/hubs` respondem através do nginx.
+- A aplicação fica em http://deti-tqs-22.ua.pt/ (só acessível na rede da UA), carregada com dados representativos e sintéticos (SCRUM-52).
 - Ambientes: uma só VM (produção); não há staging separado.
 
 ### 4.3 Observabilidade do sistema
