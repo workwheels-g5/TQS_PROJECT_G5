@@ -1,6 +1,6 @@
 # WorkWheels — corporate e-scooter fleet-as-a-service
 
-[![CI](https://github.com/zardo17/TQS_PROJECT_G5/actions/workflows/ci.yml/badge.svg)](https://github.com/zardo17/TQS_PROJECT_G5/actions/workflows/ci.yml)
+[![CI](https://github.com/workwheels-g5/TQS_PROJECT_G5/actions/workflows/ci.yml/badge.svg)](https://github.com/workwheels-g5/TQS_PROJECT_G5/actions/workflows/ci.yml)
 
 TQS 2026/27 · Group G5
 
@@ -31,7 +31,7 @@ All members are developers.
 | API documentation (OpenAPI) | *to add (I3)* |
 | Static analysis (SonarCloud) | *to add (I2)* |
 | Observability dashboard | *to add* |
-| Deployed application | *to add (I3)* |
+| Deployed application | http://deti-tqs-22.ua.pt (UA network or VPN) |
 
 ## Repository layout
 
