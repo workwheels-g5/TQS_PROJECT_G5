@@ -11,7 +11,7 @@ Implemented for iteration 2 (SCRUM-33 - Minimal fleet simulator).
 
 - Simulation of three electric scooters.
 - Periodic publication of telemetry through MQTT.
-- Simulation of battery consumption, position, lock status and speed.
+- Simulation of battery consumption, recharging, position, lock status and speed.
 - Random generation of fault events.
 - Configurable publication interval and fault probability.
 - Connection retries when the MQTT broker is unavailable.
@@ -25,7 +25,7 @@ Implemented for iteration 2 (SCRUM-33 - Minimal fleet simulator).
 | SC-002 | WH-A | 72% |
 | SC-003 | WH-B | 95% |
 
-Locked vehicles remain stationary. Moving vehicles consume battery and update their position. When the battery reaches zero, the vehicle stops and locks.
+Locked vehicles remain stationary and recharge by 2 percentage points per cycle, up to 100%. Moving vehicles consume 1 percentage point of battery per cycle and update their position. When the battery reaches zero, the vehicle stops, locks and begins recharging on the next cycle.
 
 ## Configuration
 

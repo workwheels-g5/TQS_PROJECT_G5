@@ -43,7 +43,6 @@ services:
     ports:
       - "3000:80"
 
-
   simulator:
     build: ./simulator
     environment:
@@ -53,8 +52,6 @@ services:
     depends_on:
       - broker
     restart: unless-stopped
-
-
 
 volumes:
   db-data:

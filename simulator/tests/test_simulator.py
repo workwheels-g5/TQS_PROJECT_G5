@@ -1,4 +1,3 @@
-
 import json
 import unittest
 
@@ -86,6 +85,28 @@ class VehicleTest(unittest.TestCase):
         self.assertEqual(self.vehicle.battery_level, 0)
         self.assertTrue(self.vehicle.locked)
         self.assertEqual(self.vehicle.speed_kmh, 0.0)
+
+
+    @patch("simulator.random.choice", return_value=True)
+    def test_locked_vehicle_recharges_battery(self, mock_choice):
+        update_vehicle(self.vehicle)
+
+        self.assertEqual(self.vehicle.battery_level, 87)
+
+    @patch("simulator.random.choice", return_value=True)
+    def test_battery_does_not_exceed_100(self, mock_choice):
+        self.vehicle.battery_level = 99
+
+        update_vehicle(self.vehicle)
+
+        self.assertEqual(self.vehicle.battery_level, 100)
+
+    def test_empty_battery_can_recharge(self):
+        self.vehicle.battery_level = 0
+
+        update_vehicle(self.vehicle)
+
+        self.assertEqual(self.vehicle.battery_level, 2)
 
 
 class PayloadTest(unittest.TestCase):

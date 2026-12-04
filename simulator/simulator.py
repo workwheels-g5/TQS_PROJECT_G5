@@ -1,4 +1,3 @@
-
 import json
 import logging
 import os
@@ -48,19 +47,15 @@ def create_fleet() -> list[Vehicle]:
 def update_vehicle(vehicle: Vehicle) -> None:
     if vehicle.battery_level == 0:
         vehicle.locked = True
-        vehicle.speed_kmh = 0.0
-        return
-
-    vehicle.locked = random.choice([True, False])
+    else:
+        vehicle.locked = random.choice([True, False])
 
     if vehicle.locked:
         vehicle.speed_kmh = 0.0
+        vehicle.battery_level = min(100, vehicle.battery_level + 2)
     else:
         vehicle.speed_kmh = round(random.uniform(1, 25), 1)
-        vehicle.battery_level = max(
-            0, vehicle.battery_level - 1
-        )
-
+        vehicle.battery_level = max(0, vehicle.battery_level - 1)
         vehicle.latitude += random.uniform(-0.0001, 0.0001)
         vehicle.longitude += random.uniform(-0.0001, 0.0001)
 
