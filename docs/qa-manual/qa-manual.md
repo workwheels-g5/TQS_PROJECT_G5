@@ -45,7 +45,7 @@ Estado: **Feito** · **Parcial** (em curso, com evidência parcial) · **Por faz
 | D3 | Infraestrutura como código | E | Feito | [docker-compose.yml](../../docker-compose.yml), [docker-compose.prod.yml](../../docker-compose.prod.yml) |
 | D4 | Continuous delivery com dados representativos | E | Parcial | Job `deploy` do `main` na VM, http://deti-tqs-22.ua.pt/ ([#27](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/27), SCRUM-23); dados representativos na SCRUM-52 |
 | D5 | Staging e produção separados | V | Não adotado | Uma só VM de deployment |
-| D6 | Observabilidade com alertas sobre SLOs | V | Por fazer | O backend já expõe `/actuator/prometheus`; Prometheus e Grafana planeados |
+| D6 | Observabilidade com alertas sobre SLOs | V | Parcial | Prometheus e Grafana no [docker-compose.yml](../../docker-compose.yml); painel e um alerta por SLO em [infra/](../../infra/) (SCRUM-61). Falta a métrica do atraso da telemetria (SLO4, depois do #26) e os endpoints de reserva (SLO2) |
 | AI1 | Política de IA e declaração de uso | E | Parcial | §6.1 e §6.2; declaração final na iteração 5 |
 | AI2 | Instruções versionadas para agentes | E | Feito | [AGENTS.md](../../AGENTS.md) |
 | AI3 | Revisão de código assistida por IA | E | Parcial | Revisões assistidas registadas em [#22](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/22), [#21](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/21), [#23](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/23); processo em [#28](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/28) (SCRUM-47) |
@@ -174,9 +174,9 @@ Uma story está pronta quando:
 
 ### 4.3 Observabilidade do sistema
 
-- O backend expõe `/actuator/health` e `/actuator/prometheus` (Micrometer).
-- Planeado (D6): Prometheus e Grafana no docker-compose, com painéis para os SLOs da [Especificação do Produto](../product-specification/product-specification.md) (latência p95 da API, taxa de erros, atraso da telemetria) e um alerta por SLO.
-
+- O backend expõe `/actuator/health` e `/actuator/prometheus` (Micrometer, com histogramas de latência para calcular o p95).
+- O Prometheus ([config](../../infra/prometheus/prometheus.yml)) recolhe as métricas a cada 15 s e avalia um alerta por SLO da [Especificação do Produto](../product-specification/product-specification.md) ([alerts.yml](../../infra/prometheus/alerts.yml)): latência p95 da leitura e da reserva, taxa de erros, atraso da telemetria e disponibilidade.
+- O Grafana arranca já configurado a partir do repositório, com o painel *WorkWheels · SLOs* (um gráfico por SLO, com o limite marcado). Na VM: http://deti-tqs-22.ua.pt:3001 (leitura sem login; só na rede da UA). Prometheus: http://deti-tqs-22.ua.pt:9090/alerts.
 ### 4.4 Repositório de artefactos
 
 Não usado: as imagens são construídas na própria VM a partir do `main`.

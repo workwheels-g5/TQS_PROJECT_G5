@@ -1,0 +1,65 @@
+# One alert per SLO (Product Specification, section 7). Thresholds must match the specification.
+groups:
+  - name: workwheels-slos
+    rules:
+      # SLO1: read API latency, p95 < 300 ms
+      - alert: SLO1ReadLatencyHigh
+        expr: |
+          histogram_quantile(0.95, sum by (le) (
+            rate(http_server_requests_seconds_bucket{uri="/api/hubs/{id}/vehicles"}[5m])
+          )) > 0.3
+        for: 5m
+        labels:
+          severity: warning
+          slo: SLO1
+        annotations:
+          summary: "p95 of GET /api/hubs/{id}/vehicles is above 300 ms"
+
+      # SLO2: reserve / start trip latency, p95 < 500 ms
+      - alert: SLO2BookingLatencyHigh
+        expr: |
+          histogram_quantile(0.95, sum by (le) (
+            rate(http_server_requests_seconds_bucket{method="POST", uri=~"/api/(reservations|trips).*"}[5m])
+          )) > 0.5
+        for: 5m
+        labels:
+          severity: warning
+          slo: SLO2
+        annotations:
+          summary: "p95 of reserve / start trip is above 500 ms"
+
+      # SLO3: API error rate < 1 % (server errors over all API requests)
+      - alert: SLO3ErrorRateHigh
+        expr: |
+          sum(rate(http_server_requests_seconds_count{uri=~"/api/.*", status=~"5.."}[5m]))
+            /
+          sum(rate(http_server_requests_seconds_count{uri=~"/api/.*"}[5m])) > 0.01
+        for: 5m
+        labels:
+          severity: critical
+          slo: SLO3
+        annotations:
+          summary: "API error rate is above 1 %"
+
+      # SLO4: telemetry lag (publication -> state updated), p95 < 5 s
+      - alert: SLO4TelemetryLagHigh
+        expr: |
+          histogram_quantile(0.95, sum by (le) (
+            rate(workwheels_telemetry_lag_seconds_bucket[5m])
+          )) > 5
+        for: 5m
+        labels:
+          severity: warning
+          slo: SLO4
+        annotations:
+          summary: "p95 telemetry lag is above 5 s"
+
+      # SLO5: availability >= 99 % (the backend must answer the scrape)
+      - alert: SLO5BackendDown
+        expr: up{job="workwheels-backend"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          slo: SLO5
+        annotations:
+          summary: "The backend is not answering /actuator/prometheus"

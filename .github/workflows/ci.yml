@@ -198,6 +198,7 @@ jobs:
       cancel-in-progress: false
     env:
       DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+      GRAFANA_PASSWORD: ${{ secrets.GRAFANA_PASSWORD }}
     steps:
       # Without the secret, compose would fall back to the development password, and PostgreSQL keeps
       # the password it was first started with.
