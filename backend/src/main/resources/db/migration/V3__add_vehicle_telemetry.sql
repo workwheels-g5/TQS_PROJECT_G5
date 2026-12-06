@@ -1,4 +1,4 @@
--- Last telemetry reading of each scooter (SCRUM-34). V3 is reserved for SCRUM-30.
+-- Last telemetry reading of each scooter (SCRUM-34).
 ALTER TABLE vehicle
     ADD COLUMN locked            BOOLEAN          NOT NULL DEFAULT TRUE,
     ADD COLUMN latitude          DOUBLE PRECISION,
