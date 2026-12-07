@@ -1,0 +1,64 @@
+name: E2E
+
+# Playwright against the full stack (SCRUM-49). Not part of every build (QA Manual 5.3):
+# nightly on main, by hand from the Actions tab, and on PRs that change the E2E tests themselves.
+on:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+  pull_request:
+    branches: [main, dev]
+    paths:
+      - "e2e/**"
+      - ".github/workflows/e2e.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: E2E - Playwright
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start the stack
+        run: docker compose up -d --build db backend frontend
+
+      - name: Wait for the UI and the API
+        run: |
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:3000/api/hubs > /dev/null; then exit 0; fi
+            sleep 5
+          done
+          docker compose logs backend
+          exit 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+
+      - name: Install Playwright
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Run the E2E tests
+        working-directory: e2e
+        run: npx playwright test
+
+      - name: Upload the Playwright report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: e2e/playwright-report/
+          retention-days: 14
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose down -v

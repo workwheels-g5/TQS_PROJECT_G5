@@ -27,7 +27,7 @@ Estado: **Feito** · **Parcial** (em curso, com evidência parcial) · **Por faz
 | T1 | BDD: cenários Gherkin automatizados com Cucumber | E | Parcial | Runner `AcceptanceIT` e [features/](../../backend/src/test/resources/features/) ([#23](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/23)) |
 | T2 | Testes unitários da lógica de negócio | E | Parcial | [HubServiceTest](../../backend/src/test/java/pt/ua/tqs/workwheels/hub/HubServiceTest.java) |
 | T3 | Testes de integração, separados | E | Parcial | [HubApiIT](../../backend/src/test/java/pt/ua/tqs/workwheels/hub/HubApiIT.java), failsafe no [pom.xml](../../backend/pom.xml) |
-| T4 | Testes end-to-end da UI web | E | Por fazer | SCRUM-49 (Playwright) |
+| T4 | Testes end-to-end da UI web | E | Parcial | Playwright em [e2e/](../../e2e/) com workflow próprio [e2e.yml](../../.github/workflows/e2e.yml) (SCRUM-49); o fluxo reservar → viagem entra com a SCRUM-30 e a SCRUM-31 |
 | T5 | SLOs verificados por teste de carga k6 | E | Parcial | SLOs na [Especificação do Produto](../product-specification/product-specification.md); k6 na SCRUM-48 |
 | T6 | Test-driven development | V | Por fazer | Commits *test first* a acumular nas stories de regras de negócio (ver 5.2) |
 | T7 | Pairwise testing | V | Não adotado | |
@@ -190,7 +190,7 @@ Não usado: as imagens são construídas na própria VM a partir do `main`.
 | Unitários | JUnit 5, Mockito, AssertJ | Cada push (surefire) | `./mvnw test` |
 | Integração | Spring Boot Test, Testcontainers | Cada push (failsafe) | `./mvnw verify` |
 | Aceitação (BDD) | Cucumber + MockMvc | Cada push (failsafe) | `./mvnw verify` |
-| E2E | Playwright | Workflow próprio (nightly / manual) | a definir na SCRUM-49 |
+| E2E | Playwright | Workflow próprio: nightly no `main`, manual e nos PRs que mudam `e2e/` | Relatório HTML como artefacto do workflow |
 | Carga | k6 com thresholds dos SLOs | Antes de cada release, contra a VM | a definir na SCRUM-48 |
 
 - Os testes unitários, de integração e de aceitação correm em cada push e fazem parte do job *Backend*, que é obrigatório para o merge: um teste a falhar bloqueia o PR.
