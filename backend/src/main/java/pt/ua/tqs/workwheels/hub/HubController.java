@@ -28,7 +28,6 @@ public class HubController {
         return service.listHubs();
     }
 
-
     @GetMapping("/{id}")
     public HubDto getHub(@PathVariable Long id) {
         return service.getHub(id);

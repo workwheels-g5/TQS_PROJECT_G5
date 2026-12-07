@@ -23,7 +23,6 @@ class HubServiceTest {
     @Mock
     private HubRepository repository;
 
-
     @Mock
     private DockedScooterCounter dockedScooters;
 
@@ -47,7 +46,6 @@ class HubServiceTest {
 
         assertThat(service.listHubs()).isEmpty();
     }
-
 
     @Test
     void registersANewHub() {

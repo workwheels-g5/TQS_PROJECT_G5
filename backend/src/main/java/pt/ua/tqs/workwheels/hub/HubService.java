@@ -22,7 +22,6 @@ public class HubService {
         return repository.findAllByOrderByNameAsc().stream().map(HubDto::from).toList();
     }
 
-
     @Transactional(readOnly = true)
     public HubDto getHub(Long id) {
         return HubDto.from(repository.findById(id).orElseThrow(() -> notFound(id)));

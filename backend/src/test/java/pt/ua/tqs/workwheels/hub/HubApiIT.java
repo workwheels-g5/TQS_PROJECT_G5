@@ -31,7 +31,6 @@ class HubApiIT {
     @Autowired
     private MockMvc mvc;
 
-
     @Autowired
     private JdbcTemplate jdbc;
 
@@ -42,7 +41,6 @@ class HubApiIT {
                 .andExpect(jsonPath("$.length()").value(5))
                 .andExpect(jsonPath("$[0].name").value("Armazém A"));
     }
-
 
     @Test
     void registeredHubCanBeReadBack() throws Exception {

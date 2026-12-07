@@ -13,7 +13,6 @@ import pt.ua.tqs.workwheels.common.BusinessRuleException;
 @Table(name = "hub")
 public class Hub {
 
-
     static final int MAX_CODE_LENGTH = 32;
     static final int MAX_NAME_LENGTH = 255;
     static final int MIN_CAPACITY = 1;
@@ -40,7 +39,6 @@ public class Hub {
         this.name = requireText(name, "name", MAX_NAME_LENGTH);
         this.capacity = requireCapacity(capacity);
     }
-
 
     /**
      * Changes the editable data of the hub. The code identifies the hub and never changes.

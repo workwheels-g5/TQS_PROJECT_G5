@@ -41,7 +41,6 @@ class HubControllerTest {
                 .andExpect(jsonPath("$[0].capacity").value(10));
     }
 
-
     @Test
     void registerReturns201WithLocation() throws Exception {
         when(service.registerHub(any())).thenReturn(new HubDto(6L, "LAB", "Laboratório", 6));
