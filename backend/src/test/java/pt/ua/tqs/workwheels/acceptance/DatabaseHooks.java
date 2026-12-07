@@ -27,6 +27,7 @@ public class DatabaseHooks {
 
     @Before(order = 10)
     public void emptyTheFleet() {
+        jdbc.execute("DELETE FROM maintenance_ticket");
         jdbc.execute("DELETE FROM vehicle");
     }
 

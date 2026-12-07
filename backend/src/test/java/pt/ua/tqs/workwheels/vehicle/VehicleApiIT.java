@@ -32,6 +32,7 @@ class VehicleApiIT {
 
     @BeforeEach
     void cleanFleet() {
+        jdbc.execute("DELETE FROM maintenance_ticket");
         jdbc.execute("DELETE FROM vehicle");
         gateHubId = jdbc.queryForObject("SELECT id FROM hub WHERE code = 'GATE'", Long.class);
     }

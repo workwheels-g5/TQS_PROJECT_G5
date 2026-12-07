@@ -18,13 +18,15 @@ import tools.jackson.databind.json.JsonMapper;
 class MqttTelemetryAdapterTest {
 
     private static final String TOPIC = "workwheels/vehicles/SC-001/telemetry";
+    private static final String EVENTS_TOPIC = "workwheels/vehicles/SC-001/events";
 
     @Mock
     private TelemetryPort telemetry;
 
     private MqttTelemetryAdapter adapter() {
         return new MqttTelemetryAdapter(telemetry, JsonMapper.builder().build(),
-                new MqttProperties(true, "tcp://localhost:1883", "test", "workwheels/vehicles/+/telemetry"));
+                new MqttProperties(true, "tcp://localhost:1883", "test", "workwheels/vehicles/+/telemetry",
+                        "workwheels/vehicles/+/events"));
     }
 
     @Test
@@ -57,6 +59,26 @@ class MqttTelemetryAdapterTest {
                 """));
 
         verify(telemetry, never()).receive(any());
+    }
+
+    @Test
+    void faultEventIsHandedToTheTelemetryPort() {
+        adapter().handle(EVENTS_TOPIC, bytes("""
+                {"vehicleCode":"SC-001","timestamp":"2026-11-20T09:16:00Z","type":"FAULT","code":"BRAKE_SENSOR"}
+                """));
+
+        verify(telemetry).receiveFault(
+                new FaultEvent("SC-001", Instant.parse("2026-11-20T09:16:00Z"), "FAULT", "BRAKE_SENSOR"));
+        verify(telemetry, never()).receive(any());
+    }
+
+    @Test
+    void eventWithoutTypeIsDropped() {
+        adapter().handle(EVENTS_TOPIC, bytes("""
+                {"vehicleCode":"SC-001","timestamp":"2026-11-20T09:16:00Z"}
+                """));
+
+        verify(telemetry, never()).receiveFault(any());
     }
 
     private static byte[] bytes(String text) {

@@ -53,4 +53,26 @@ class VehicleTest {
         assertThat(applied).isFalse();
         assertThat(scooter.getBatteryLevel()).isEqualTo(50);
     }
+
+    @Test
+    void batteryBelowTenPercentIsCritical() {
+        scooter.recordTelemetry(NINE, 9, true, null, null, 0);
+
+        assertThat(scooter.hasCriticalBattery()).isTrue();
+    }
+
+    @Test
+    void batteryAtTenPercentIsNotCritical() {
+        scooter.recordTelemetry(NINE, 10, true, null, null, 0);
+
+        assertThat(scooter.hasCriticalBattery()).isFalse();
+    }
+
+    @Test
+    void scooterInMaintenanceIsNotBookable() {
+        scooter.sendToMaintenance();
+
+        assertThat(scooter.getStatus()).isEqualTo(VehicleStatus.MAINTENANCE);
+        assertThat(scooter.isBookable()).isFalse();
+    }
 }
