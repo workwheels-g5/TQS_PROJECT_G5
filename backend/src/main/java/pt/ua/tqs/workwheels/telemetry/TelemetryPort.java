@@ -7,4 +7,6 @@ package pt.ua.tqs.workwheels.telemetry;
 public interface TelemetryPort {
 
     void receive(TelemetryReading reading);
+
+    void receiveFault(FaultEvent event);
 }

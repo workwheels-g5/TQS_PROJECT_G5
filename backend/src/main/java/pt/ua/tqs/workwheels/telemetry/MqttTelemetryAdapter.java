@@ -10,6 +10,7 @@ import org.eclipse.paho.client.mqttv3.MqttClient;
 import org.eclipse.paho.client.mqttv3.MqttConnectOptions;
 import org.eclipse.paho.client.mqttv3.MqttException;
 import org.eclipse.paho.client.mqttv3.MqttMessage;
+import org.eclipse.paho.client.mqttv3.MqttTopic;
 import org.eclipse.paho.client.mqttv3.persist.MemoryPersistence;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,7 +21,8 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * MQTT adapter: subscribes to the telemetry topic and hands each valid message to the {@link TelemetryPort}.
+ * MQTT adapter: subscribes to the telemetry and fault event topics and hands each valid message to the
+ * {@link TelemetryPort}.
  * Invalid messages are logged and dropped, so one bad message never stops the subscription.
  * If the broker is not reachable at startup, it retries in the background instead of failing the application.
  */
@@ -81,11 +83,12 @@ public class MqttTelemetryAdapter implements SmartLifecycle, MqttCallbackExtende
     /** Called on the first connection and after every automatic reconnection: (re)subscribe. */
     @Override
     public void connectComplete(boolean reconnect, String serverUri) {
+        String[] topics = {properties.telemetryTopic(), properties.eventsTopic()};
         try {
-            client.subscribe(properties.telemetryTopic(), QOS_AT_LEAST_ONCE);
-            log.info("Subscribed to {} on {}", properties.telemetryTopic(), serverUri);
+            client.subscribe(topics, new int[] {QOS_AT_LEAST_ONCE, QOS_AT_LEAST_ONCE});
+            log.info("Subscribed to {} and {} on {}", topics[0], topics[1], serverUri);
         } catch (MqttException e) {
-            log.error("Could not subscribe to {}", properties.telemetryTopic(), e);
+            log.error("Could not subscribe to {} and {}", topics[0], topics[1], e);
         }
     }
 
@@ -96,9 +99,13 @@ public class MqttTelemetryAdapter implements SmartLifecycle, MqttCallbackExtende
 
     void handle(String topic, byte[] payload) {
         try {
-            telemetry.receive(json.readValue(payload, TelemetryReading.class));
+            if (MqttTopic.isMatched(properties.eventsTopic(), topic)) {
+                telemetry.receiveFault(json.readValue(payload, FaultEvent.class));
+            } else {
+                telemetry.receive(json.readValue(payload, TelemetryReading.class));
+            }
         } catch (JacksonException | IllegalArgumentException e) {
-            log.warn("Invalid telemetry on {} dropped: {}", topic, e.getMessage());
+            log.warn("Invalid message on {} dropped: {}", topic, e.getMessage());
             log.debug("Payload: {}", new String(payload, StandardCharsets.UTF_8));
         }
     }

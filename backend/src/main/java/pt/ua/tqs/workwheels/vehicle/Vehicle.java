@@ -25,6 +25,9 @@ public class Vehicle {
     /** R5: minimum battery to reserve or start a trip. */
     public static final int MIN_BATTERY_TO_BOOK = 20;
 
+    /** R10: below this battery level the scooter goes to maintenance. */
+    public static final int CRITICAL_BATTERY = 10;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -115,6 +118,16 @@ public class Vehicle {
     /** R5: only an AVAILABLE scooter with at least 20 % battery can be reserved or ridden. */
     public boolean isBookable() {
         return status == VehicleStatus.AVAILABLE && batteryLevel >= MIN_BATTERY_TO_BOOK;
+    }
+
+    /** R10: battery below 10 %. */
+    public boolean hasCriticalBattery() {
+        return batteryLevel < CRITICAL_BATTERY;
+    }
+
+    /** Takes the scooter out of service until a technician closes its ticket. */
+    public void sendToMaintenance() {
+        this.status = VehicleStatus.MAINTENANCE;
     }
 
     /**
