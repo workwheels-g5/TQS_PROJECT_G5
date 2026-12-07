@@ -27,6 +27,7 @@ services:
       DB_URL: jdbc:postgresql://db:5432/workwheels
       DB_USER: workwheels
       DB_PASSWORD: ${DB_PASSWORD:-workwheels}
+      MQTT_ENABLED: "true"
       MQTT_URL: tcp://broker:1883
     depends_on:
       db:
