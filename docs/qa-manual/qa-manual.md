@@ -205,6 +205,7 @@ Não usado: as imagens são construídas na própria VM a partir do `main`.
   - Persistência e API REST: `@SpringBootTest` com MockMvc e PostgreSQL em Testcontainers, sobre o esquema criado pelas migrações Flyway.
   - Adaptador do simulador: Mosquitto real em Testcontainers; o adaptador MQTT é o único a conhecer o broker.
   - Pagamentos: gateway simulado por trás do `PaymentPort`.
+- **Frontend:** testes de componentes com Vitest e Testing Library (`*.test.ts(x)` em `frontend/src`), com a API simulada; correm no job *Frontend* do CI (`npm test`). Testam o que o utilizador vê (texto, papéis ARIA), não a implementação.
 - **TDD:** nas regras críticas, o commit com os testes vem antes do commit com o código (*test first*), para ficar visível no histórico.
 
 ### 5.3 Testes de aceitação
