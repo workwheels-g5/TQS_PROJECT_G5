@@ -31,7 +31,7 @@ Estado: **Feito** · **Parcial** (em curso, com evidência parcial) · **Por faz
 | T5 | SLOs verificados por teste de carga k6 | E | Parcial | SLOs na [Especificação do Produto](../product-specification/product-specification.md); k6 na SCRUM-48 |
 | T6 | Test-driven development | V | Por fazer | Commits *test first* a acumular nas stories de regras de negócio (ver 5.2) |
 | T7 | Pairwise testing | V | Não adotado | |
-| T8 | Verificações automáticas de acessibilidade | V | Por fazer | SCRUM-59 (axe com Playwright) |
+| T8 | Verificações automáticas de acessibilidade | V | Feito | axe (WCAG 2.1 AA) nas páginas principais, em modo claro e escuro, em [accessibility.spec.ts](../../e2e/tests/accessibility.spec.ts) (SCRUM-59); encontrou contraste insuficiente no modo escuro, corrigido no mesmo PR |
 | T9 | Teste de contrato do feed GBFS | V | Não adotado | A concretização não publica feed GBFS |
 | T10 | Outros testes não funcionais | V | Não adotado | |
 | Q1 | Análise estática e dashboard de cobertura | E | Feito | [SonarCloud](https://sonarcloud.io/dashboard?id=workwheels-g5_TQS_PROJECT_G5), JaCoCo no [pom.xml](../../backend/pom.xml) |
@@ -116,7 +116,7 @@ O guia completo está em [CONTRIBUTING.md](../../CONTRIBUTING.md), alinhado com 
 - Imagens de containers: análise com Trivy planeada (SCRUM-58).
 
 **Acessibilidade**
-- Verificações automáticas com axe nas páginas principais, dentro dos testes E2E (SCRUM-59).
+- Verificações automáticas com axe (regras WCAG 2.1 A e AA) nas páginas principais, nos modos claro e escuro, dentro do workflow E2E; qualquer violação faz o teste falhar e mostra a regra e os elementos. Cada página nova entra no `accessibility.spec.ts`. O teclado também é verificado: o link "Saltar para o conteúdo" é o primeiro elemento focado.
 
 ## 4 Pipeline de entrega contínua (CI/CD) e observabilidade
 
