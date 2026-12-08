@@ -6,6 +6,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.util.OptionalDouble;
 import pt.ua.tqs.workwheels.common.BusinessRuleException;
 
 /** A fixed docking point where e-scooters are picked up and returned. */
@@ -16,6 +17,7 @@ public class Hub {
     static final int MAX_CODE_LENGTH = 32;
     static final int MAX_NAME_LENGTH = 255;
     static final int MIN_CAPACITY = 1;
+    private static final double EARTH_RADIUS_METRES = 6_371_000;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -30,11 +32,22 @@ public class Hub {
     @Column(nullable = false)
     private int capacity;
 
+    /** Optional: hubs registered through the API have no coordinates yet. */
+    private Double latitude;
+
+    private Double longitude;
+
     protected Hub() {
         // required by JPA
     }
 
     public Hub(String code, String name, int capacity) {
+        this(code, name, capacity, null, null);
+    }
+
+    public Hub(String code, String name, int capacity, Double latitude, Double longitude) {
+        this.latitude = latitude;
+        this.longitude = longitude;
         this.code = requireText(code, "code", MAX_CODE_LENGTH);
         this.name = requireText(name, "name", MAX_NAME_LENGTH);
         this.capacity = requireCapacity(capacity);
@@ -89,5 +102,30 @@ public class Hub {
 
     public int getCapacity() {
         return capacity;
+    }
+
+    public Double getLatitude() {
+        return latitude;
+    }
+
+    public Double getLongitude() {
+        return longitude;
+    }
+
+    /**
+     * Great-circle distance in metres, or empty when either hub has no coordinates. The other hub is read through
+     * its getters: it may be a lazy Hibernate proxy, whose fields are not loaded.
+     */
+    public OptionalDouble distanceInMetresTo(Hub other) {
+        Double otherLat = other.getLatitude();
+        Double otherLon = other.getLongitude();
+        if (latitude == null || longitude == null || otherLat == null || otherLon == null) {
+            return OptionalDouble.empty();
+        }
+        double dLat = Math.toRadians(otherLat - latitude);
+        double dLon = Math.toRadians(otherLon - longitude);
+        double a = Math.pow(Math.sin(dLat / 2), 2) + Math.cos(Math.toRadians(latitude))
+                * Math.cos(Math.toRadians(otherLat)) * Math.pow(Math.sin(dLon / 2), 2);
+        return OptionalDouble.of(2 * EARTH_RADIUS_METRES * Math.asin(Math.sqrt(a)));
     }
 }

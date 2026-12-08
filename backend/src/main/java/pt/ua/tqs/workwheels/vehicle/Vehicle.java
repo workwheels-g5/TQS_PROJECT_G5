@@ -12,6 +12,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import pt.ua.tqs.workwheels.common.BusinessRuleException;
 import pt.ua.tqs.workwheels.hub.Hub;
 
 /** An e-scooter of the fleet. */
@@ -134,5 +135,26 @@ public class Vehicle {
         this.longitude = lon;
         this.speedKmh = speed;
         return true;
+    }
+
+    /** Starts a ride (R5): the scooter must be AVAILABLE with at least 20 % battery; it leaves its hub. */
+    public void startRide() {
+        if (status != VehicleStatus.AVAILABLE) {
+            throw new BusinessRuleException("scooter not available");
+        }
+        if (batteryLevel < MIN_BATTERY_TO_BOOK) {
+            throw new BusinessRuleException("battery below 20 %");
+        }
+        this.status = VehicleStatus.IN_USE;
+        this.hub = null;
+    }
+
+    /** Ends the ride: the scooter is docked, AVAILABLE, at the destination (which must have a free slot). */
+    public void endRideAt(Hub destination) {
+        if (status != VehicleStatus.IN_USE) {
+            throw new IllegalStateException("scooter " + code + " is not in use");
+        }
+        this.status = VehicleStatus.AVAILABLE;
+        this.hub = destination;
     }
 }

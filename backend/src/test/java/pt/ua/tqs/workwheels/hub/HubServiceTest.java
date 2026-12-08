@@ -104,4 +104,36 @@ class HubServiceTest {
         assertThatThrownBy(() -> service.updateHub(99L, new UpdateHubRequest("X", 5)))
                 .isInstanceOf(NotFoundException.class);
     }
+
+    @Test
+    void nearestHubsWithFreeSpaceAreSortedByDistanceAndSkipTheFullOnes() {
+        Hub gate = new Hub("GATE", "Portaria", 2, 40.6280, -8.6560);
+        Hub admin = new Hub("ADMIN", "Edifício Administrativo", 12, 40.6290, -8.6568);
+        Hub warehouseA = new Hub("WH-A", "Armazém A", 8, 40.6301, -8.6577);
+        Hub warehouseB = new Hub("WH-B", "Armazém B", 8, 40.6310, -8.6585);
+        Hub production = new Hub("PROD", "Produção", 15, 40.6312, -8.6600);
+        when(repository.findAll()).thenReturn(List.of(production, warehouseB, warehouseA, admin, gate));
+        when(dockedScooters.countDockedAt(any(Hub.class))).thenReturn(0L);
+        when(dockedScooters.countDockedAt(warehouseA)).thenReturn(8L);
+
+        List<NearbyHubDto> nearest = service.nearestWithFreeSpace(gate, 3);
+
+        assertThat(nearest).extracting(NearbyHubDto::code).containsExactly("ADMIN", "WH-B", "PROD");
+        assertThat(nearest.getFirst().freeSlots()).isEqualTo(12);
+        assertThat(nearest.getFirst().distanceMetres()).isBetween(120L, 140L);
+    }
+
+    @Test
+    void hubsWithoutCoordinatesComeAfterTheLocatedOnes() {
+        Hub gate = new Hub("GATE", "Portaria", 2, 40.6280, -8.6560);
+        Hub lab = new Hub("LAB", "Laboratório", 6);
+        Hub production = new Hub("PROD", "Produção", 15, 40.6312, -8.6600);
+        when(repository.findAll()).thenReturn(List.of(lab, production, gate));
+        when(dockedScooters.countDockedAt(any(Hub.class))).thenReturn(0L);
+
+        List<NearbyHubDto> nearest = service.nearestWithFreeSpace(gate, 3);
+
+        assertThat(nearest).extracting(NearbyHubDto::code).containsExactly("PROD", "LAB");
+        assertThat(nearest.getLast().distanceMetres()).isNull();
+    }
 }

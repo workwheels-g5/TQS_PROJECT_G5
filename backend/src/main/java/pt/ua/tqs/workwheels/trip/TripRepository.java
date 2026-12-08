@@ -1,0 +1,15 @@
+package pt.ua.tqs.workwheels.trip;
+
+import jakarta.persistence.LockModeType;
+import java.util.Optional;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+
+public interface TripRepository extends JpaRepository<Trip, Long> {
+
+    boolean existsByEmployeeEmailAndStatus(String employeeEmail, TripStatus status);
+
+    /** Locks the trip row until the transaction ends, so the same trip cannot be ended twice at once. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Trip> findWithLockById(Long id);
+}

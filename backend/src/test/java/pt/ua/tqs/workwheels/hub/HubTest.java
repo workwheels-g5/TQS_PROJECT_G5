@@ -2,6 +2,7 @@ package pt.ua.tqs.workwheels.hub;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.data.Offset.offset;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -68,5 +69,22 @@ class HubTest {
                 .hasMessageContaining("4 scooters");
         assertThat(hub.getName()).isEqualTo("Laboratório");
         assertThat(hub.getCapacity()).isEqualTo(6);
+    }
+
+    @Test
+    void distanceBetweenTwoLocatedHubsIsInMetres() {
+        Hub gate = new Hub("GATE", "Portaria", 10, 40.6280, -8.6560);
+        Hub admin = new Hub("ADMIN", "Edifício Administrativo", 12, 40.6290, -8.6568);
+
+        assertThat(gate.distanceInMetresTo(admin)).hasValueCloseTo(129.0, offset(2.0));
+    }
+
+    @Test
+    void distanceIsUnknownWhenAHubHasNoCoordinates() {
+        Hub gate = new Hub("GATE", "Portaria", 10, 40.6280, -8.6560);
+        Hub lab = new Hub("LAB", "Laboratório", 6);
+
+        assertThat(gate.distanceInMetresTo(lab)).isEmpty();
+        assertThat(lab.distanceInMetresTo(gate)).isEmpty();
     }
 }
