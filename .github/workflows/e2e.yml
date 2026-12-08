@@ -59,6 +59,14 @@ jobs:
           path: e2e/playwright-report/
           retention-days: 14
 
+      - name: Upload the JUnit results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-junit
+          path: e2e/test-results/junit.xml
+          retention-days: 14
+
       - name: Stop the stack
         if: always()
         run: docker compose down -v

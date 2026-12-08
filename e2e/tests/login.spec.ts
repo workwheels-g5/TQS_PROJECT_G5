@@ -13,14 +13,16 @@ test.describe('login', () => {
   })
 
   // SCRUM-24 "Invalid login": I see an error and receive no token.
-  test('a wrong password shows an error and gives no token', async ({ page }) => {
+  // fixme until SCRUM-24 adds POST /api/auth/login: today the API answers 404, so the page shows the
+  // generic error and the test would pass for the wrong reason.
+  test.fixme('a wrong password shows an error and gives no token', async ({ page }) => {
     await page.goto('/login')
 
     await page.getByLabel('Email da empresa').fill('ana@altamar.example')
     await page.getByLabel('Palavra-passe').fill('wrong-password')
     await page.getByRole('button', { name: 'Entrar' }).click()
 
-    await expect(page.getByRole('alert')).toBeVisible()
+    await expect(page.getByRole('alert')).toHaveText('Email ou palavra-passe inválidos.')
     expect(await page.evaluate(sessionToken)).toBeNull()
     await expect(page).toHaveURL('/login')
   })
