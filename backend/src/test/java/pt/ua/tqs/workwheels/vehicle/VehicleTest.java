@@ -1,9 +1,11 @@
 package pt.ua.tqs.workwheels.vehicle;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
+import pt.ua.tqs.workwheels.common.BusinessRuleException;
 import pt.ua.tqs.workwheels.hub.Hub;
 
 class VehicleTest {
@@ -52,5 +54,59 @@ class VehicleTest {
 
         assertThat(applied).isFalse();
         assertThat(scooter.getBatteryLevel()).isEqualTo(50);
+    }
+
+    @Test
+    void startingARideLeavesTheHubAndPutsTheScooterInUse() {
+        scooter.startRide();
+
+        assertThat(scooter.getStatus()).isEqualTo(VehicleStatus.IN_USE);
+        assertThat(scooter.getHub()).isNull();
+    }
+
+    @Test
+    void aRideCanStartWithExactlyTwentyPercent() {
+        scooter.recordTelemetry(NINE, 20, true, null, null, 0);
+
+        scooter.startRide();
+
+        assertThat(scooter.getStatus()).isEqualTo(VehicleStatus.IN_USE);
+    }
+
+    @Test
+    void aRideCannotStartBelowTwentyPercent() {
+        scooter.recordTelemetry(NINE, 19, true, null, null, 0);
+
+        assertThatThrownBy(scooter::startRide)
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessage("battery below 20 %");
+        assertThat(scooter.getStatus()).isEqualTo(VehicleStatus.AVAILABLE);
+    }
+
+    @Test
+    void aScooterAlreadyInUseCannotStartAnotherRide() {
+        scooter.startRide();
+
+        assertThatThrownBy(scooter::startRide)
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessage("scooter not available");
+    }
+
+    @Test
+    void endingARideDocksTheScooterAvailableAtTheDestination() {
+        Hub production = new Hub("PROD", "Produção", 15);
+        scooter.startRide();
+
+        scooter.endRideAt(production);
+
+        assertThat(scooter.getStatus()).isEqualTo(VehicleStatus.AVAILABLE);
+        assertThat(scooter.getHub()).isSameAs(production);
+    }
+
+    @Test
+    void aScooterThatIsNotInUseCannotEndARide() {
+        Hub production = new Hub("PROD", "Produção", 15);
+
+        assertThatThrownBy(() -> scooter.endRideAt(production)).isInstanceOf(IllegalStateException.class);
     }
 }
