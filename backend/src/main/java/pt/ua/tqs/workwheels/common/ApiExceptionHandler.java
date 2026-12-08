@@ -19,7 +19,9 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(BusinessRuleException.class)
     ProblemDetail businessRule(BusinessRuleException e) {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+        e.getProperties().forEach(problem::setProperty);
+        return problem;
     }
 
     /** Two requests raced on a unique constraint (e.g. the same scooter code). */
