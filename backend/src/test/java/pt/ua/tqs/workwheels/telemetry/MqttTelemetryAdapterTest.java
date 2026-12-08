@@ -1,30 +1,40 @@
 package pt.ua.tqs.workwheels.telemetry;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+
+import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import static org.mockito.ArgumentMatchers.any;
 import org.mockito.Mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import org.mockito.junit.jupiter.MockitoExtension;
+
 import tools.jackson.databind.json.JsonMapper;
 
 @ExtendWith(MockitoExtension.class)
 class MqttTelemetryAdapterTest {
 
     private static final String TOPIC = "workwheels/vehicles/SC-001/telemetry";
+    private static final String EVENTS_TOPIC = "workwheels/vehicles/SC-001/events";
 
     @Mock
     private TelemetryPort telemetry;
 
     private MqttTelemetryAdapter adapter() {
-        return new MqttTelemetryAdapter(telemetry, JsonMapper.builder().build(),
-                new MqttProperties(true, "tcp://localhost:1883", "test", "workwheels/vehicles/+/telemetry"));
+        return new MqttTelemetryAdapter(
+                telemetry,
+                JsonMapper.builder().build(),
+                new MqttProperties(
+                        true,
+                        "tcp://localhost:1883",
+                        "test",
+                        "workwheels/vehicles/+/telemetry",
+                        "workwheels/vehicles/+/events"));
     }
 
     @Test
@@ -58,6 +68,80 @@ class MqttTelemetryAdapterTest {
 
         verify(telemetry, never()).receive(any());
     }
+
+    @Test
+    void validFaultEventIsHandedToTheTelemetryPort() {
+        adapter().handle(EVENTS_TOPIC, bytes("""
+                {
+                    "vehicleCode": "SC-001",
+                    "timestamp": "2026-12-08T01:00:00Z",
+                    "type": "FAULT",
+                    "code": "BRAKE_SENSOR"
+                }
+                """));
+
+        verify(telemetry).receiveFault(new FaultEvent(
+                "SC-001",
+                Instant.parse("2026-12-08T01:00:00Z"),
+                "FAULT",
+                "BRAKE_SENSOR"));
+    }
+
+    @Test
+    void invalidEventTypeIsDropped() {
+        adapter().handle(EVENTS_TOPIC, bytes("""
+                {
+                    "vehicleCode": "SC-001",
+                    "timestamp": "2026-12-08T01:00:00Z",
+                    "type": "UNKNOWN",
+                    "code": "BRAKE_SENSOR"
+                }
+                """));
+
+        verify(telemetry, never()).receiveFault(any());
+    }
+
+    @Test
+    void faultEventWithoutCodeIsDropped() {
+        adapter().handle(EVENTS_TOPIC, bytes("""
+                {
+                    "vehicleCode": "SC-001",
+                    "timestamp": "2026-12-08T01:00:00Z",
+                    "type": "FAULT"
+                }
+                """));
+
+        verify(telemetry, never()).receiveFault(any());
+    }
+
+        @Test
+void unknownTopicIsIgnored() {
+    adapter().handle(
+            "workwheels/vehicles/SC-001/unknown",
+            bytes("{}"));
+
+    verifyNoInteractions(telemetry);
+}
+
+@Test
+void malformedFaultEventIsDropped() {
+    adapter().handle(EVENTS_TOPIC, bytes("{not json"));
+
+    verifyNoInteractions(telemetry);
+}
+
+@Test
+void faultEventWithoutTimestampIsDropped() {
+    adapter().handle(EVENTS_TOPIC, bytes("""
+            {
+                "vehicleCode": "SC-001",
+                "type": "FAULT",
+                "code": "BRAKE_SENSOR"
+            }
+            """));
+
+    verifyNoInteractions(telemetry);
+}
 
     private static byte[] bytes(String text) {
         return text.getBytes(StandardCharsets.UTF_8);

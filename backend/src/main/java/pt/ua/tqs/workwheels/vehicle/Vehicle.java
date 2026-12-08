@@ -1,5 +1,7 @@
 package pt.ua.tqs.workwheels.vehicle;
 
+import java.time.Instant;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -11,7 +13,6 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import java.time.Instant;
 import pt.ua.tqs.workwheels.hub.Hub;
 
 /** An e-scooter of the fleet. */
@@ -135,4 +136,10 @@ public class Vehicle {
         this.speedKmh = speed;
         return true;
     }
+
+    public void markForMaintenance() {
+        this.status = VehicleStatus.MAINTENANCE;
+    }
+
+
 }

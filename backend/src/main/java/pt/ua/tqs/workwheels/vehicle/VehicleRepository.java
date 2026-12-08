@@ -1,7 +1,13 @@
 package pt.ua.tqs.workwheels.vehicle;
 
 import java.util.Optional;
+
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import jakarta.persistence.LockModeType;
 import pt.ua.tqs.workwheels.hub.Hub;
 
 public interface VehicleRepository extends JpaRepository<Vehicle, Long> {
@@ -9,6 +15,10 @@ public interface VehicleRepository extends JpaRepository<Vehicle, Long> {
     boolean existsByCode(String code);
 
     Optional<Vehicle> findByCode(String code);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT v FROM Vehicle v WHERE v.code = :code")
+    Optional<Vehicle> findByCodeForUpdate(@Param("code") String code);
 
     /** Scooters currently docked at the hub, whatever their state. */
     long countByHub(Hub hub);

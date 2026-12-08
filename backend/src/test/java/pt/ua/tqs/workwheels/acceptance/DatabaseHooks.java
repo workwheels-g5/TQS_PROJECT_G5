@@ -1,8 +1,10 @@
 package pt.ua.tqs.workwheels.acceptance;
 
-import io.cucumber.java.Before;
 import java.util.List;
+
 import org.springframework.jdbc.core.JdbcTemplate;
+
+import io.cucumber.java.Before;
 
 /**
  * Every scenario starts from the seeded campus with an empty fleet: scenarios share the Spring context and the
@@ -27,9 +29,9 @@ public class DatabaseHooks {
 
     @Before(order = 10)
     public void emptyTheFleet() {
+        jdbc.execute("DELETE FROM maintenance_ticket");
         jdbc.execute("DELETE FROM vehicle");
     }
-
     @Before(order = 100)
     public void resetHubsToTheSeed() {
         jdbc.update("DELETE FROM hub WHERE code NOT IN ('GATE', 'ADMIN', 'PROD', 'WH-A', 'WH-B')");
