@@ -12,7 +12,11 @@ table { border-collapse: collapse; width: 100%; }
 caption { text-align: left; padding-bottom: 0.5rem; }
 th, td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid #8884; }
 .form { display: grid; gap: 0.5rem; max-width: 22rem; }
-.form input { padding: 0.5rem; font: inherit; }
+.form input, .form select { padding: 0.5rem; font: inherit; }
+.form input[type='radio'], .form input[type='checkbox'] { padding: 0; }
+.form fieldset { display: grid; gap: 0.25rem; margin: 0.5rem 0 0; padding: 0.5rem 0.75rem; border: 1px solid #8886; }
+.hint { margin: 0.5rem 0 0; font-size: 0.875rem; }
+.nearest-hubs { display: grid; gap: 0.5rem; padding-left: 1.25rem; }
 .form button { margin-top: 0.75rem; padding: 0.5rem; font: inherit; }
 [role='alert'] { color: #b00020; }
 @media (prefers-color-scheme: dark) { [role='alert'] { color: #ff8a80; } }
