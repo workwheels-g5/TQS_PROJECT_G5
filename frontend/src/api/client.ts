@@ -11,16 +11,24 @@ export const tokenStore = {
   },
 }
 
-/** An error answer from the API; `detail` comes from the backend's ProblemDetail body when there is one. */
+/** The backend's error body (RFC 9457 problem detail); some rules add their own properties to it. */
+export type Problem = { detail?: unknown; [property: string]: unknown }
+
+/**
+ * An error answer from the API; `detail` comes from the backend's ProblemDetail body when there is one,
+ * and `problem` is the whole body (e.g. the hubs with free space when a hub is full).
+ */
 export class ApiError extends Error {
   readonly status: number
   readonly detail: string | null
+  readonly problem: Problem | null
 
-  constructor(status: number, detail: string | null) {
+  constructor(status: number, detail: string | null, problem: Problem | null = null) {
     super(detail ?? `HTTP ${status}`)
     this.name = 'ApiError'
     this.status = status
     this.detail = detail
+    this.problem = problem
   }
 }
 
@@ -39,15 +47,18 @@ export async function api<T>(path: string, options: { method?: Method; body?: un
   })
 
   if (res.status === 401) tokenStore.set(null)
-  if (!res.ok) throw new ApiError(res.status, await problemDetail(res))
+  if (!res.ok) {
+    const problem = await problemBody(res)
+    throw new ApiError(res.status, typeof problem?.detail === 'string' ? problem.detail : null, problem)
+  }
   if (res.status === 204) return undefined as T
   return (await res.json()) as T
 }
 
-async function problemDetail(res: Response): Promise<string | null> {
+async function problemBody(res: Response): Promise<Problem | null> {
   try {
-    const body = (await res.json()) as { detail?: unknown }
-    return typeof body.detail === 'string' ? body.detail : null
+    const body: unknown = await res.json()
+    return typeof body === 'object' && body !== null ? (body as Problem) : null
   } catch {
     return null
   }

@@ -38,6 +38,13 @@ for (const colorScheme of ['light', 'dark'] as const) {
       expect(await violations(page)).toEqual([])
     })
 
+    test('trip page', async ({ page }) => {
+      await page.goto('/trip')
+      await expect(page.getByRole('option', { name: 'Armazém A' })).toBeAttached()
+
+      expect(await violations(page)).toEqual([])
+    })
+
     test('not-found page', async ({ page }) => {
       await page.goto('/nao-existe')
 
