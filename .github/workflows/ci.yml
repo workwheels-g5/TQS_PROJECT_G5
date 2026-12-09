@@ -142,7 +142,7 @@ jobs:
   xray-import:
     name: Import test results into Xray
     needs: backend
-    if: ${{ always() && github.event_name == 'push' && (github.ref_name == 'dev' || github.ref_name == 'main' || github.ref_name == 'fix/SCRUM-45-xray-requirements') }}
+    if: ${{ always() && github.event_name == 'push' && (github.ref_name == 'dev' || github.ref_name == 'main') }}
     runs-on: ubuntu-latest
     env:
       XRAY_CLIENT_ID: ${{ secrets.XRAY_CLIENT_ID }}
