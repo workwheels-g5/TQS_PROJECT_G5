@@ -1,13 +1,13 @@
 name: E2E
 
 # Playwright against the full stack (SCRUM-49). Not part of every build (QA Manual 5.3):
-# nightly on main, by hand from the Actions tab, and on PRs that change the E2E tests themselves.
+# nightly on main, by hand from the Actions tab, and on PRs that change the E2E tests themselves,
+# whatever their base branch (stacked PRs too).
 on:
   schedule:
     - cron: "0 3 * * *"
   workflow_dispatch:
   pull_request:
-    branches: [main, dev]
     paths:
       - "e2e/**"
       - ".github/workflows/e2e.yml"
