@@ -18,7 +18,6 @@
 		<jacoco.version>0.8.14</jacoco.version>
 		<cucumber.version>8.0.4</cucumber.version>
 		<paho.version>1.2.5</paho.version>
-		<nimbus-jose-jwt.version>10.11</nimbus-jose-jwt.version>
 		<sonar.organization>workwheels-g5</sonar.organization>
 		<sonar.projectKey>workwheels-g5_TQS_PROJECT_G5</sonar.projectKey>
 		<sonar.host.url>https://sonarcloud.io</sonar.host.url>
@@ -56,15 +55,14 @@
 			<artifactId>org.eclipse.paho.client.mqttv3</artifactId>
 			<version>${paho.version}</version>
 		</dependency>
-		<!-- Employee login (SCRUM-24): BCrypt only (no Spring Security filter chain yet, that is SCRUM-25) and HS256 JWT -->
+		<!-- Employee login (SCRUM-24) and role-based access (SCRUM-25): BCrypt, HS256 JWT issued by us and checked by the resource server -->
 		<dependency>
-			<groupId>org.springframework.security</groupId>
-			<artifactId>spring-security-crypto</artifactId>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security</artifactId>
 		</dependency>
 		<dependency>
-			<groupId>com.nimbusds</groupId>
-			<artifactId>nimbus-jose-jwt</artifactId>
-			<version>${nimbus-jose-jwt.version}</version>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
 		</dependency>
 		<dependency>
 			<groupId>org.postgresql</groupId>
@@ -84,6 +82,11 @@
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-flyway-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-security-test</artifactId>
 			<scope>test</scope>
 		</dependency>
 		<dependency>
