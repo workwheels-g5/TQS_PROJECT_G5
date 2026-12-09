@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { ApiError } from '../api/client'
 import { listHubs, type Hub } from '../api/hubs'
 import { activeTripStore, endTrip, getTrip, startTrip, type NearbyHub, type Trip } from '../api/trips'
@@ -26,18 +26,38 @@ export function TripPage() {
   const [hubs, setHubs] = useState<Hub[]>([])
   const [hubsError, setHubsError] = useState<string | null>(null)
   const [trip, setTrip] = useState<Trip | null>(null)
+  // Recovering the trip remembered in the tab: while loading or after a failure, no new trip can be started.
+  const [resume, setResume] = useState<'loading' | 'failed' | 'done'>(() =>
+    activeTripStore.get() ? 'loading' : 'done',
+  )
+
+  const resumeTrip = useCallback(() => {
+    const activeId = activeTripStore.get()
+    if (!activeId) return
+    setResume('loading')
+    getTrip(activeId)
+      .then((found) => {
+        if (found.status === 'ACTIVE') setTrip(found)
+        else activeTripStore.set(null)
+        setResume('done')
+      })
+      .catch((e: unknown) => {
+        // Only a trip the backend does not know is forgotten; on any other error (e.g. no network) it is kept.
+        if (e instanceof ApiError && e.status === 404) {
+          activeTripStore.set(null)
+          setResume('done')
+        } else {
+          setResume('failed')
+        }
+      })
+  }, [])
 
   useEffect(() => {
     listHubs()
       .then(setHubs)
       .catch((e: Error) => setHubsError(e.message))
-    const activeId = activeTripStore.get()
-    if (activeId) {
-      getTrip(activeId)
-        .then((found) => (found.status === 'ACTIVE' ? setTrip(found) : activeTripStore.set(null)))
-        .catch(() => activeTripStore.set(null))
-    }
-  }, [])
+    resumeTrip()
+  }, [resumeTrip])
 
   const hubName = (code: string | null) => hubs.find((h) => h.code === code)?.name ?? code ?? '—'
 
@@ -55,7 +75,16 @@ export function TripPage() {
     <>
       <h1>Viagem</h1>
       {hubsError && <p role="alert">Não foi possível carregar os hubs ({hubsError}).</p>}
-      {trip === null && <StartTripForm hubs={hubs} onStarted={started} />}
+      {resume === 'loading' && <p role="status">A recuperar a viagem em curso…</p>}
+      {resume === 'failed' && (
+        <>
+          <p role="alert">Não foi possível recuperar a viagem em curso. Verifique a ligação e tente de novo.</p>
+          <button type="button" onClick={resumeTrip}>
+            Tentar de novo
+          </button>
+        </>
+      )}
+      {resume === 'done' && trip === null && <StartTripForm hubs={hubs} onStarted={started} />}
       {trip?.status === 'ACTIVE' && <ActiveTrip trip={trip} hubs={hubs} hubName={hubName} onEnded={ended} />}
       {trip?.status === 'COMPLETED' && (
         <section aria-labelledby="trip-ended">
