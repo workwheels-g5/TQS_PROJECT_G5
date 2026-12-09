@@ -11,6 +11,8 @@ services:
     restart: unless-stopped
 
   backend:
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set}
     ports: !override
       - "127.0.0.1:8080:8080"
     restart: unless-stopped

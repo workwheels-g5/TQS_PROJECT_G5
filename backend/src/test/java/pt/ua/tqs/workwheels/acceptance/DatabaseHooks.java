@@ -31,6 +31,11 @@ public class DatabaseHooks {
         jdbc.execute("DELETE FROM vehicle");
     }
 
+    @Before(order = 20)
+    public void emptyEmployees() {
+        jdbc.execute("DELETE FROM employee");
+    }
+
     @Before(order = 100)
     public void resetHubsToTheSeed() {
         jdbc.update("DELETE FROM hub WHERE code NOT IN ('GATE', 'ADMIN', 'PROD', 'WH-A', 'WH-B')");
