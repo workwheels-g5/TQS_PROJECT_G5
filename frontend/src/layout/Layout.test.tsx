@@ -31,6 +31,16 @@ describe('layout', () => {
     expect(screen.getByRole('link', { name: 'Entrar' })).toBeInTheDocument()
   })
 
+  it('shows the login link again when the API answers 401 to an expired session', async () => {
+    tokenStore.set('expired')
+    mockFetch(json(401, {}))
+    renderAt('/')
+
+    expect(await screen.findByRole('link', { name: 'Entrar' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Terminar sessão' })).not.toBeInTheDocument()
+    expect(tokenStore.get()).toBeNull()
+  })
+
   it('shows a not-found page for unknown addresses', () => {
     renderAt('/nao-existe')
 

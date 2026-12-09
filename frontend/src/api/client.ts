@@ -2,12 +2,23 @@
 
 const TOKEN_KEY = 'workwheels.token'
 
-/** The session token lives in sessionStorage, so closing the tab logs the user out. */
+const tokenListeners = new Set<() => void>()
+
+/**
+ * The session token lives in sessionStorage, so closing the tab logs the user out. Changes are announced to
+ * subscribers, so the UI also logs out when the API drops an expired token (401).
+ */
 export const tokenStore = {
   get: (): string | null => sessionStorage.getItem(TOKEN_KEY),
   set: (token: string | null): void => {
     if (token) sessionStorage.setItem(TOKEN_KEY, token)
     else sessionStorage.removeItem(TOKEN_KEY)
+    tokenListeners.forEach((listener) => listener())
+  },
+  /** Calls `listener` after every change; returns the function that stops it. */
+  subscribe: (listener: () => void): (() => void) => {
+    tokenListeners.add(listener)
+    return () => tokenListeners.delete(listener)
   },
 }
 
