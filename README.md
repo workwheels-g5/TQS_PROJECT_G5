@@ -51,3 +51,13 @@ AGENTS.md    instructions for AI agents
 docker compose up --build        # UI http://localhost:3000 · API http://localhost:8080/api/hubs
 cd backend && ./mvnw verify      # unit + integration tests (needs Docker)
 ```
+
+### First admin
+
+Accounts have one of four roles (`EMPLOYEE`, `OPERATOR`, `CLIENT_MANAGER`, `ADMIN`); new ones are `EMPLOYEE`. There is no seeded admin and no extra secret: register normally, then promote that account once, on the VM:
+
+```bash
+docker compose exec db psql -U workwheels -c "UPDATE employee SET role='ADMIN' WHERE email='...';"
+```
+
+After that the admin changes other roles with `PATCH /api/admin/employees/{id}/role` (`{"role": "OPERATOR"}`). A new role applies from that person's next login.
