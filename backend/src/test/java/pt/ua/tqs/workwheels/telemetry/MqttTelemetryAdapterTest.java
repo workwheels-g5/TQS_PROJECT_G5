@@ -143,6 +143,42 @@ void faultEventWithoutTimestampIsDropped() {
     verifyNoInteractions(telemetry);
 }
 
+@Test
+void faultEventWithOversizedCodeIsDropped() {
+    String faultCode = "A".repeat(101);
+
+    adapter().handle(EVENTS_TOPIC, bytes("""
+            {
+                "vehicleCode": "SC-001",
+                "timestamp": "2026-12-08T01:00:00Z",
+                "type": "FAULT",
+                "code": "%s"
+            }
+            """.formatted(faultCode)));
+
+    verifyNoInteractions(telemetry);
+}
+
+@Test
+void faultEventWithMaximumCodeLengthIsAccepted() {
+    String faultCode = "A".repeat(100);
+
+    adapter().handle(EVENTS_TOPIC, bytes("""
+            {
+                "vehicleCode": "SC-001",
+                "timestamp": "2026-12-08T01:00:00Z",
+                "type": "FAULT",
+                "code": "%s"
+            }
+            """.formatted(faultCode)));
+
+    verify(telemetry).receiveFault(new FaultEvent(
+            "SC-001",
+            Instant.parse("2026-12-08T01:00:00Z"),
+            "FAULT",
+            faultCode));
+}
+
     private static byte[] bytes(String text) {
         return text.getBytes(StandardCharsets.UTF_8);
     }

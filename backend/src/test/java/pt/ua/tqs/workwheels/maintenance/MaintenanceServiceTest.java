@@ -2,14 +2,19 @@ package pt.ua.tqs.workwheels.maintenance;
 
 import java.time.Instant;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import pt.ua.tqs.workwheels.vehicle.Vehicle;
 import pt.ua.tqs.workwheels.vehicle.VehicleStatus;
-
-import static org.mockito.Mockito.*;
-import static org.assertj.core.api.Assertions.assertThat;
 
 class MaintenanceServiceTest {
 
@@ -59,5 +64,71 @@ class MaintenanceServiceTest {
 
         assertThat(vehicle.getStatus())
                 .isEqualTo(VehicleStatus.MAINTENANCE);
+    }
+
+          @Test
+    void retiredVehicleRemainsRetired() {
+        ReflectionTestUtils.setField(
+                vehicle, "status", VehicleStatus.RETIRED);
+
+        service.openCriticalTicket(
+                vehicle, "LOW_BATTERY", EVENT_TIME);
+
+        assertThat(vehicle.getStatus())
+                .isEqualTo(VehicleStatus.RETIRED);
+    }
+
+    @Test
+    void doesNotOpenTicketForRetiredVehicle() {
+        ReflectionTestUtils.setField(
+                vehicle, "status", VehicleStatus.RETIRED);
+
+        service.openCriticalTicket(
+                vehicle, "BRAKE_SENSOR", EVENT_TIME);
+
+        verifyNoInteractions(tickets);
+    }
+
+    @Test
+    void vehicleInUseRemainsInUse() {
+        ReflectionTestUtils.setField(
+                vehicle, "status", VehicleStatus.IN_USE);
+
+        service.openCriticalTicket(
+                vehicle, "BRAKE_SENSOR", EVENT_TIME);
+
+        assertThat(vehicle.getStatus())
+                .isEqualTo(VehicleStatus.IN_USE);
+    }
+
+    @Test
+    void opensTicketForVehicleInUse() {
+        ReflectionTestUtils.setField(
+                vehicle, "status", VehicleStatus.IN_USE);
+
+        service.openCriticalTicket(
+                vehicle, "BRAKE_SENSOR", EVENT_TIME);
+
+        verify(tickets).save(any(MaintenanceTicket.class));
+    }
+
+    @Test
+    void returnsTrueWhenVehicleHasOpenTicket() {
+        when(tickets.existsByVehicleIdAndStatus(
+                vehicle.getId(), MaintenanceStatus.OPEN))
+                .thenReturn(true);
+
+        assertThat(service.hasOpenTicket(vehicle.getId()))
+                .isTrue();
+    }
+
+    @Test
+    void returnsFalseWhenVehicleHasNoOpenTicket() {
+        when(tickets.existsByVehicleIdAndStatus(
+                vehicle.getId(), MaintenanceStatus.OPEN))
+                .thenReturn(false);
+
+        assertThat(service.hasOpenTicket(vehicle.getId()))
+                .isFalse();
     }
 }

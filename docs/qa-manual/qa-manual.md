@@ -23,7 +23,7 @@ Estado: **Feito** · **Parcial** (em curso, com evidência parcial) · **Por faz
 | PM2 | User stories com pontos e critérios de aceitação | E | Feito | [backlog.csv](../jira/backlog.csv) e [board](https://ua-tqs-project-g5.atlassian.net/jira/software/projects/SCRUM/boards/1) |
 | PM3 | Jira ligado ao Git | E | Parcial | Chave `SCRUM-n` em branches, commits e PRs (ex.: [#20](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/20)); painel *Development* depende da app GitHub for Jira (SCRUM-53) |
 | PM4 | Burndown e velocity | E | Parcial | Sprint 2 fechado e Sprint 4 iniciado no Jira; relatórios a ligar no fim do Sprint 4 |
-| PM5 | Cobertura de requisitos no Xray | E | Parcial | Job `xray-import` ([#24](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/24)); falta ativar o Xray no Jira |
+| PM5 | Cobertura de requisitos no Xray | E | Feito | Job `xray-import` ([#24](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/24)): uma Test Execution por build do `dev`/`main`; os cenários Cucumber ficam ligados à sua story (ver 2.3) |
 | T1 | BDD: cenários Gherkin automatizados com Cucumber | E | Parcial | Runner `AcceptanceIT` e [features/](../../backend/src/test/resources/features/) ([#23](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/23)) |
 | T2 | Testes unitários da lógica de negócio | E | Parcial | [HubServiceTest](../../backend/src/test/java/pt/ua/tqs/workwheels/hub/HubServiceTest.java) |
 | T3 | Testes de integração, separados | E | Parcial | [HubApiIT](../../backend/src/test/java/pt/ua/tqs/workwheels/hub/HubApiIT.java), failsafe no [pom.xml](../../backend/pom.xml) |
@@ -78,8 +78,8 @@ Todos os elementos desenvolvem; além disso:
 
 ### 2.3 Acompanhamento da cobertura de requisitos
 
-- Cada cenário Cucumber tem a tag da story (`@SCRUM-n`); ao importar os resultados, o Xray liga o teste à story. Os testes JUnit relevantes ligam-se à story no Xray com a relação *tests*.
-- Em cada build do `dev` e do `main`, o job `xray-import` do CI importa os resultados JUnit e Cucumber, criando uma *Test Execution* por build.
+- Cada cenário Cucumber tem a tag da story (`@SCRUM-n`). Os cenários chegam ao Xray pelo relatório JUnit do `AcceptanceIT` (um Test por cenário); o script [merge-junit.py](../../.github/scripts/merge-junit.py) junta a cada um a propriedade `requirements` com a story da tag, e o Xray liga o teste à story. Os testes JUnit relevantes ligam-se à story no Xray com a relação *tests*.
+- Em cada build do `dev` e do `main`, o job `xray-import` do CI importa numa só chamada os resultados JUnit, incluindo os cenários Cucumber, criando uma *Test Execution* por build. Não se usa a importação de JSON Cucumber do Xray, que só aceita cenários já criados no Jira como testes do tipo Cucumber.
 - A cobertura de cada sprint consulta-se no relatório *Traceability* do Xray; as stories core sem testes são assinaladas na revisão do sprint.
 
 ## 3 Gestão da qualidade do código

@@ -22,7 +22,9 @@ public class MaintenanceService {
             String reason,
             Instant eventTime) {
 
-        vehicle.markForMaintenance();
+        if (!vehicle.markForMaintenance()) {
+            return;
+        }
 
         if (tickets.existsByVehicleIdAndStatus(
                 vehicle.getId(), MaintenanceStatus.OPEN)) {
@@ -37,5 +39,11 @@ public class MaintenanceService {
         );
 
         tickets.save(ticket);
+    }
+
+    @Transactional(readOnly = true)
+    public boolean hasOpenTicket(Long vehicleId) {
+        return tickets.existsByVehicleIdAndStatus(
+                vehicleId, MaintenanceStatus.OPEN);
     }
 }
