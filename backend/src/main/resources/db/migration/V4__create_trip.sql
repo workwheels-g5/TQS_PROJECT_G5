@@ -1,5 +1,4 @@
 -- SCRUM-31: trips, and the hub coordinates used to suggest the nearest hubs with free space.
--- V4 is taken by SCRUM-35 (maintenance tickets, PR #38), which is expected to be merged first.
 
 -- Synthetic coordinates on the fictional Altamar campus; hubs registered later may have none.
 ALTER TABLE hub
