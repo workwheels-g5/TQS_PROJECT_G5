@@ -18,10 +18,12 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import pt.ua.tqs.workwheels.WebSecurityTest;
 import pt.ua.tqs.workwheels.common.BusinessRuleException;
 import pt.ua.tqs.workwheels.common.InvalidCredentialsException;
 
 @WebMvcTest(AuthController.class)
+@WebSecurityTest
 class AuthControllerTest {
 
     private static final String VALID_REGISTRATION =

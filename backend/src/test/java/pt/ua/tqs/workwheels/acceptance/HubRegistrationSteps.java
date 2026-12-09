@@ -19,16 +19,19 @@ public class HubRegistrationSteps {
 
     private final MockMvc mvc;
     private final ScenarioState state;
+    private final TestAccounts accounts;
 
-    public HubRegistrationSteps(MockMvc mvc, ScenarioState state) {
+    public HubRegistrationSteps(MockMvc mvc, ScenarioState state, TestAccounts accounts) {
         this.mvc = mvc;
         this.state = state;
+        this.accounts = accounts;
     }
 
     @When("I register a hub with code {string}, name {string} and capacity {int}")
     public void iRegisterAHub(String code, String name, int capacity) throws Exception {
         String body = "{\"code\":\"%s\",\"name\":\"%s\",\"capacity\":%d}".formatted(code, name, capacity);
-        state.lastResponse = mvc.perform(post("/api/hubs").contentType(MediaType.APPLICATION_JSON).content(body))
+        state.lastResponse = mvc.perform(post("/api/hubs").header("Authorization", accounts.authorization(state))
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andReturn();
     }
 
@@ -37,6 +40,7 @@ public class HubRegistrationSteps {
         Map<String, Object> hub = hubWithCode(code);
         String body = "{\"name\":\"%s\",\"capacity\":%d}".formatted(hub.get("name"), capacity);
         state.lastResponse = mvc.perform(put("/api/hubs/" + hub.get("id"))
+                        .header("Authorization", accounts.authorization(state))
                         .contentType(MediaType.APPLICATION_JSON).content(body))
                 .andReturn();
     }

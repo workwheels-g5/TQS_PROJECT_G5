@@ -3,6 +3,7 @@ package pt.ua.tqs.workwheels.vehicle;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static pt.ua.tqs.workwheels.AccessTestSupport.operator;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -60,7 +61,7 @@ class VehicleApiIT {
     }
 
     private ResultActions register(String code, long hubId) throws Exception {
-        return mvc.perform(post("/api/vehicles")
+        return mvc.perform(post("/api/vehicles").with(operator())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"code\": \"%s\", \"hubId\": %d}".formatted(code, hubId)));
     }
