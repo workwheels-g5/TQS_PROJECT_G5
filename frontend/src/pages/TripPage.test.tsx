@@ -200,6 +200,46 @@ describe('trip page', () => {
     await vi.waitFor(() => expect(activeTripStore.get()).toBeNull())
   })
 
+  it('forgets a remembered trip the backend does not know', async () => {
+    activeTripStore.set(7)
+    mockApi({ 'GET /api/hubs': json(200, HUBS), 'GET /api/trips/7': json(404, { detail: 'trip 7 not found' }) })
+    renderAt('/trip')
+
+    expect(await screen.findByRole('heading', { name: 'Iniciar uma viagem' })).toBeInTheDocument()
+    expect(activeTripStore.get()).toBeNull()
+  })
+
+  it('keeps the remembered trip when it cannot be loaded and lets the employee try again', async () => {
+    activeTripStore.set(7)
+    mockApi({
+      'GET /api/hubs': json(200, HUBS),
+      'GET /api/trips/7': [json(503, {}), json(200, ACTIVE)],
+    })
+    const user = userEvent.setup()
+    renderAt('/trip')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível recuperar a viagem em curso.')
+    expect(screen.queryByRole('heading', { name: 'Iniciar uma viagem' })).not.toBeInTheDocument()
+    expect(activeTripStore.get()).toBe(7)
+
+    await user.click(screen.getByRole('button', { name: 'Tentar de novo' }))
+
+    expect(await screen.findByRole('heading', { name: 'Viagem em curso' })).toBeInTheDocument()
+    expect(activeTripStore.get()).toBe(7)
+  })
+
+  it('keeps the remembered trip when the network fails', async () => {
+    activeTripStore.set(7)
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>(async (input) => {
+      if (String(input) === '/api/trips/7') throw new TypeError('Failed to fetch')
+      return json(200, HUBS)
+    }))
+    renderAt('/trip')
+
+    expect(await screen.findByRole('button', { name: 'Tentar de novo' })).toBeInTheDocument()
+    expect(activeTripStore.get()).toBe(7)
+  })
+
   it('offers a new trip after one ends', async () => {
     activeTripStore.set(7)
     mockApi({
