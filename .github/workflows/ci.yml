@@ -83,6 +83,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - run: npm test
       - run: npm run build
 
   dependency-scan:
@@ -100,12 +101,12 @@ jobs:
       - name: Resolve backend dependencies (SBOM)
         working-directory: backend
         run: ./mvnw -B -q org.cyclonedx:cyclonedx-maven-plugin:2.9.1:makeBom -DoutputFormat=json -DoutputName=bom.cdx
-      # Q3: checks backend (SBOM) and frontend (npm lockfile) dependencies against the OSV database
+      # Q3: checks backend (SBOM), frontend and E2E (npm lockfiles) dependencies against the OSV database
       # on every build. Fails the build when a known vulnerability is found. No pull requests are opened.
       - name: Scan dependencies
         run: >
           docker run --rm -v "$PWD":/src:ro ghcr.io/google/osv-scanner:v2.6.0
-          scan source --lockfile=/src/backend/target/bom.cdx.json --lockfile=/src/frontend/package-lock.json
+          scan source --lockfile=/src/backend/target/bom.cdx.json --lockfile=/src/frontend/package-lock.json --lockfile=/src/e2e/package-lock.json
 
   simulator:
     name: Simulator - tests and coverage
