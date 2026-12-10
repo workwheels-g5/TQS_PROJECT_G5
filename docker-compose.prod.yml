@@ -21,3 +21,9 @@ services:
     ports: !override
       - "80:80"
     restart: unless-stopped
+
+  prometheus:
+    restart: unless-stopped
+
+  grafana:
+    restart: unless-stopped

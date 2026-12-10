@@ -27,10 +27,10 @@ All members are developers.
 
 | Resource | Link |
 |---|---|
-| Jira backlog | *to add* |
+| Jira backlog | https://ua-tqs-project-g5.atlassian.net/jira/software/projects/SCRUM/boards/1 |
 | API documentation (OpenAPI) | *to add (I3)* |
-| Static analysis (SonarCloud) | *to add (I2)* |
-| Observability dashboard | *to add* |
+| Static analysis (SonarCloud) | https://sonarcloud.io/dashboard?id=workwheels-g5_TQS_PROJECT_G5 |
+| Observability dashboard (Grafana) | http://deti-tqs-22.ua.pt:3001/d/workwheels-slos (UA network or VPN) |
 | Deployed application | http://deti-tqs-22.ua.pt (UA network or VPN) |
 
 ## Repository layout
@@ -48,7 +48,7 @@ AGENTS.md    instructions for AI agents
 ## Running locally
 
 ```bash
-docker compose up --build        # UI http://localhost:3000 · API http://localhost:8080/api/hubs
+docker compose up --build        # UI http://localhost:3000 · API http://localhost:8080/api/hubs · Grafana http://localhost:3001
 cd backend && ./mvnw verify      # unit + integration tests (needs Docker)
 cd frontend && npm test          # frontend component tests (Vitest)
 cd e2e && npm ci && npx playwright install chromium && npm test   # E2E against the running stack
