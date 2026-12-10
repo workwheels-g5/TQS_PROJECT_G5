@@ -176,6 +176,7 @@ jobs:
       XRAY_CLIENT_SECRET: ${{ secrets.XRAY_CLIENT_SECRET }}
       XRAY_API: https://xray.cloud.getxray.app/api/v2
       JIRA_PROJECT: SCRUM
+      XRAY_TEST_PLAN: SCRUM-312   # Test Plan "WorkWheels v1.0"
     steps:
       - name: Check Xray credentials
         id: creds
@@ -199,8 +200,9 @@ jobs:
           echo "XRAY_TOKEN=$token" >> "$GITHUB_ENV"
 
       # The Cucumber scenarios arrive through the JUnit report of AcceptanceIT (one Test per scenario). Their
-      # @SCRUM-n tags are added as the "requirements" property, so Xray links each Test to its story. The Cucumber
-      # JSON endpoint is not used: it only accepts scenarios that already exist in Jira as Cucumber Tests.
+      # @SCRUM-n tags, and the story rules of merge-junit.py for the JUnit tests, are added as the "requirements"
+      # property, so Xray links each Test to its story. The Cucumber JSON endpoint is not used: it only accepts
+      # scenarios that already exist in Jira as Cucumber Tests. Each execution joins the v1.0 Test Plan.
       - name: Import JUnit and Cucumber results
         if: steps.creds.outputs.present == 'true'
         run: |
@@ -209,7 +211,7 @@ jobs:
             junit.xml $(find results/junit-results -name 'TEST-*.xml')
           curl --silent --show-error --fail-with-body -H "Authorization: Bearer $XRAY_TOKEN" -H "Content-Type: text/xml" -X POST \
             --data-binary @junit.xml \
-            "$XRAY_API/import/execution/junit?projectKey=$JIRA_PROJECT&revision=$GITHUB_SHA"
+            "$XRAY_API/import/execution/junit?projectKey=$JIRA_PROJECT&testPlanKey=$XRAY_TEST_PLAN&revision=$GITHUB_SHA"
 
   # D4: every push to main that passes the jobs above is deployed to the group VM with Docker Compose.
   # Runs on the self-hosted runner installed on deti-tqs-22 (the VM is only reachable inside the UA network).
