@@ -23,15 +23,15 @@ Estado: **Feito** · **Parcial** (em curso, com evidência parcial) · **Por faz
 | PM2 | User stories com pontos e critérios de aceitação | E | Feito | [backlog.csv](../jira/backlog.csv) e [board](https://ua-tqs-project-g5.atlassian.net/jira/software/projects/SCRUM/boards/1) |
 | PM3 | Jira ligado ao Git | E | Parcial | Chave `SCRUM-n` em branches, commits e PRs (ex.: [#20](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/20)); painel *Development* depende da app GitHub for Jira (SCRUM-53) |
 | PM4 | Burndown e velocity | E | Parcial | Sprint 2 fechado e Sprint 4 iniciado no Jira; relatórios a ligar no fim do Sprint 4 |
-| PM5 | Cobertura de requisitos no Xray | E | Parcial | Job `xray-import` ([#24](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/24)); falta ativar o Xray no Jira |
+| PM5 | Cobertura de requisitos no Xray | E | Feito | Job `xray-import` ([#24](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/24)): uma Test Execution por build do `dev`/`main`; os cenários Cucumber ficam ligados à sua story (ver 2.3) |
 | T1 | BDD: cenários Gherkin automatizados com Cucumber | E | Parcial | Runner `AcceptanceIT` ([#23](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/23)) e [features/](../../backend/src/test/resources/features/): SCRUM-19, SCRUM-26, SCRUM-27 e SCRUM-31 ([#39](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/39)); faltam as stories core ainda por integrar |
 | T2 | Testes unitários da lógica de negócio | E | Feito | Cada regra integrada tem testes com os valores de fronteira, ex.: [HubTest](../../backend/src/test/java/pt/ua/tqs/workwheels/hub/HubTest.java) ([#37](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/37)), [TripServiceTest](../../backend/src/test/java/pt/ua/tqs/workwheels/trip/TripServiceTest.java) e [OperatingHoursTest](../../backend/src/test/java/pt/ua/tqs/workwheels/trip/OperatingHoursTest.java) ([#39](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/39)) |
 | T3 | Testes de integração, separados | E | Feito | Classes `*IT` com failsafe no [pom.xml](../../backend/pom.xml): [HubApiIT](../../backend/src/test/java/pt/ua/tqs/workwheels/hub/HubApiIT.java), [VehicleApiIT](../../backend/src/test/java/pt/ua/tqs/workwheels/vehicle/VehicleApiIT.java), [MqttTelemetryIT](../../backend/src/test/java/pt/ua/tqs/workwheels/telemetry/MqttTelemetryIT.java), [TripApiIT](../../backend/src/test/java/pt/ua/tqs/workwheels/trip/TripApiIT.java) |
-| T4 | Testes end-to-end da UI web | E | Feito | Playwright contra a stack completa, em workflow próprio ([e2e.yml](../../.github/workflows/e2e.yml), [#35](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/35), SCRUM-49); o fluxo reservar → viajar fica em `fixme` até à SCRUM-24 e à SCRUM-30 (ver 5.3) |
+| T4 | Testes end-to-end da UI web | E | Parcial | Playwright em [e2e/](../../e2e/) contra a stack completa, com workflow próprio [e2e.yml](../../.github/workflows/e2e.yml) ([#35](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/35), SCRUM-49); passa a Feito quando o fluxo reservar → viajar, hoje em `fixme`, correr (depois da SCRUM-29 e da SCRUM-30) |
 | T5 | SLOs verificados por teste de carga k6 | E | Parcial | SLOs na [Especificação do Produto](../product-specification/product-specification.md); k6 na SCRUM-48 |
 | T6 | Test-driven development | V | Feito | Commits *test first* antes do código nas regras de negócio: SCRUM-26 ([#37](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/37)) e SCRUM-31 ([#39](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/39)) (ver 5.2) |
 | T7 | Pairwise testing | V | Não adotado | |
-| T8 | Verificações automáticas de acessibilidade | V | Feito | axe (WCAG 2.1 A e AA) em todas as páginas, nos temas claro e escuro, e teste do *skip link* por teclado ([accessibility.spec.ts](../../e2e/tests/accessibility.spec.ts), [#36](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/36), [#40](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/40), SCRUM-59) |
+| T8 | Verificações automáticas de acessibilidade | V | Feito | axe (WCAG 2.1 A e AA) em todas as páginas, nos temas claro e escuro, e teste do *skip link* por teclado ([accessibility.spec.ts](../../e2e/tests/accessibility.spec.ts), [#36](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/36), [#45](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/45), SCRUM-59); encontrou contraste insuficiente no modo escuro, corrigido no mesmo PR |
 | T9 | Teste de contrato do feed GBFS | V | Não adotado | A concretização não publica feed GBFS |
 | T10 | Outros testes não funcionais | V | Não adotado | |
 | Q1 | Análise estática e dashboard de cobertura | E | Feito | [SonarCloud](https://sonarcloud.io/dashboard?id=workwheels-g5_TQS_PROJECT_G5), JaCoCo no [pom.xml](../../backend/pom.xml) |
@@ -78,8 +78,8 @@ Todos os elementos desenvolvem; além disso:
 
 ### 2.3 Acompanhamento da cobertura de requisitos
 
-- Cada cenário Cucumber tem a tag da story (`@SCRUM-n`); ao importar os resultados, o Xray liga o teste à story. Os testes JUnit relevantes ligam-se à story no Xray com a relação *tests*.
-- Em cada build do `dev` e do `main`, o job `xray-import` do CI importa os resultados JUnit e Cucumber, criando uma *Test Execution* por build.
+- Cada cenário Cucumber tem a tag da story (`@SCRUM-n`). Os cenários chegam ao Xray pelo relatório JUnit do `AcceptanceIT` (um Test por cenário); o script [merge-junit.py](../../.github/scripts/merge-junit.py) junta a cada um a propriedade `requirements` com a story da tag, e o Xray liga o teste à story. Os testes JUnit relevantes ligam-se à story no Xray com a relação *tests*.
+- Em cada build do `dev` e do `main`, o job `xray-import` do CI importa numa só chamada os resultados JUnit, incluindo os cenários Cucumber, criando uma *Test Execution* por build. Não se usa a importação de JSON Cucumber do Xray, que só aceita cenários já criados no Jira como testes do tipo Cucumber.
 - A cobertura de cada sprint consulta-se no relatório *Traceability* do Xray; as stories core sem testes são assinaladas na revisão do sprint.
 
 ## 3 Gestão da qualidade do código
@@ -116,7 +116,7 @@ O guia completo está em [CONTRIBUTING.md](../../CONTRIBUTING.md), alinhado com 
 - Imagens de containers: análise com Trivy planeada (SCRUM-58).
 
 **Acessibilidade**
-- Verificações automáticas com axe em todas as páginas, dentro dos testes E2E (ver 5.4). Uma violação WCAG 2.1 A ou AA detetada pelo axe faz falhar o teste.
+- Verificações automáticas com axe (regras WCAG 2.1 A e AA) nas páginas principais, nos modos claro e escuro, dentro do workflow E2E; qualquer violação faz o teste falhar e mostra a regra e os elementos. Cada página nova entra no `accessibility.spec.ts`. O teclado também é verificado: o link "Saltar para o conteúdo" é o primeiro elemento focado.
 
 ## 4 Pipeline de entrega contínua (CI/CD) e observabilidade
 
@@ -191,7 +191,7 @@ Não usado: as imagens são construídas na própria VM a partir do `main`.
 | Unitários | JUnit 5, Mockito, AssertJ | Cada push (surefire) | `./mvnw test` |
 | Integração | Spring Boot Test, Testcontainers | Cada push (failsafe) | `./mvnw verify` |
 | Aceitação (BDD) | Cucumber + MockMvc | Cada push (failsafe) | `./mvnw verify` |
-| E2E e acessibilidade | Playwright + axe | Workflow próprio: nightly, manual e PRs que mudam `e2e/` | `cd e2e && npx playwright test` (com a stack a correr; `BASE_URL` para outra máquina) |
+| E2E e acessibilidade | Playwright + axe | Workflow próprio: nightly no `main`, manual e nos PRs que mudam `e2e/` | `cd e2e && npx playwright test` com a stack a correr (`BASE_URL` para outra máquina); relatório HTML e `junit.xml` como artefactos |
 | Carga | k6 com thresholds dos SLOs | Antes de cada release, contra a VM | a definir na SCRUM-48 |
 
 - Os testes unitários, de integração e de aceitação correm em cada push e fazem parte do job *Backend*, que é obrigatório para o merge: um teste a falhar bloqueia o PR.
@@ -206,16 +206,16 @@ Não usado: as imagens são construídas na própria VM a partir do `main`.
   - Persistência e API REST: `@SpringBootTest` com MockMvc e PostgreSQL em Testcontainers, sobre o esquema criado pelas migrações Flyway.
   - Adaptador do simulador: Mosquitto real em Testcontainers; o adaptador MQTT é o único a conhecer o broker.
   - Pagamentos: gateway simulado por trás do `PaymentPort`.
+- **Frontend:** testes de componentes com Vitest e Testing Library (`*.test.ts(x)` em `frontend/src`), com a API simulada; correm no job *Frontend* do CI (`npm test`). Testam o que o utilizador vê (texto, papéis ARIA), não a implementação.
 - **TDD:** nas regras críticas, o commit com os testes vem antes do commit com o código (*test first*), para ficar visível no histórico.
 - **Regras que dependem da hora** (ex.: horário de funcionamento R2) recebem um `Clock` injetado; nos testes é substituído por um relógio ajustável (`MutableClock`), por isso o resultado não depende da hora a que o CI corre.
-- **Frontend:** testes de componentes com Vitest e Testing Library, que procuram os elementos pelo papel e pelo nome acessível, como o utilizador os vê; a API é simulada. Correm com `npm test`.
 
 ### 5.3 Testes de aceitação
 
 - **Que stories:** todas as stories core com critérios de aceitação em Gherkin.
 - **Quem e quando:** o Product Owner escreve os cenários no Jira quando a story entra no sprint; o programador copia-os para `backend/src/test/resources/features/<story>.feature`, com a tag `@SCRUM-n`, sem alterar o texto.
 - **Automação:** Cucumber com o runner `AcceptanceIT`; os passos ficam em classes `*Steps` do pacote `acceptance` e usam a API REST (MockMvc), não os repositórios. Cenários de stories ainda não implementadas têm a tag `@wip` e não correm.
-- **UI web:** os fluxos core da UI são testados com Playwright, sem Cucumber (SCRUM-49), em [e2e/tests](../../e2e/tests/). Um teste de um fluxo que ainda depende de stories por integrar fica em `test.fixme`, com a story indicada, em vez de passar por uma razão errada (ex.: o login inválido até à SCRUM-24).
+- **UI web:** os fluxos core da UI são testados com Playwright, sem Cucumber (SCRUM-49), em [e2e/tests](../../e2e/tests/). Um teste de um fluxo que ainda depende de stories por integrar fica em `test.fixme`, com a story indicada, em vez de passar por uma razão errada (ex.: reservar → viajar, até à SCRUM-29 e à SCRUM-30).
 - **Xray:** ver 2.3.
 
 ### 5.4 Testes não funcionais
@@ -255,7 +255,8 @@ Registo atualizado a cada iteração a partir da secção *AI use* dos PRs; fech
 | Claude Code (Anthropic) | Walking skeleton, pipeline de CI, documentação, Cucumber, importação para o Xray, fluxo de branches, adaptador MQTT ([#1](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/1), [#16](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/16), [#21](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/21)–[#26](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/26)) | Leitura do diff pelo autor, `./mvnw verify` local, CI e revisão de outro elemento |
 | Claude (Anthropic) | Configuração do SonarCloud ([#20](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/20)); revisões assistidas de PRs ([#21](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/21)–[#26](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/26)) | Resultado do quality gate; cada achado decidido pelo revisor humano |
 | Claude (Anthropic) | Redação da Especificação do Produto | Revisão pelo Product Owner e pela equipa |
-| Claude Code (Anthropic) | Base do frontend, E2E com Playwright, acessibilidade com axe, viagens (backend e frontend), correção da importação para o Xray ([#34](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/34)–[#36](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/36), [#39](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/39)–[#42](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/42)); revisões assistidas de PRs de colegas ([#37](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/37), [#38](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/38)) | Leitura do diff pelo autor, `./mvnw verify` e testes do frontend locais, CI (incluindo o E2E), revisão de outro elemento; a importação para o Xray foi confirmada no Jira |
+| Claude Code (Anthropic) | Base do frontend, E2E com Playwright, acessibilidade com axe, viagens (backend e frontend), correção da importação para o Xray ([#34](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/34)–[#36](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/36), [#39](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/39)–[#42](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/42), [#45](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/45)); revisões assistidas de PRs de colegas ([#37](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/37), [#38](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/38)) | Leitura do diff pelo autor, `./mvnw verify` e testes do frontend locais, CI (incluindo o E2E), revisão de outro elemento; a importação para o Xray foi confirmada no Jira |
+| Claude (Anthropic) | Trivy no CI ([#30](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/30)), Prometheus e Grafana com alertas dos SLOs ([#32](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/32)), registar e editar hubs com TDD ([#37](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/37), SCRUM-26) | `./mvnw verify` local, CI e revisão de outro elemento |
 
 ### 6.3 Instruções e coordenação de agentes
 
