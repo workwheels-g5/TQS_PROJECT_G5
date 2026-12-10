@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static pt.ua.tqs.workwheels.AccessTestSupport.operator;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -19,10 +20,12 @@ import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import pt.ua.tqs.workwheels.WebSecurityTest;
 import pt.ua.tqs.workwheels.common.BusinessRuleException;
 import pt.ua.tqs.workwheels.common.NotFoundException;
 
 @WebMvcTest(HubController.class)
+@WebSecurityTest
 class HubControllerTest {
 
     @Autowired
@@ -45,7 +48,7 @@ class HubControllerTest {
     void registerReturns201WithLocation() throws Exception {
         when(service.registerHub(any())).thenReturn(new HubDto(6L, "LAB", "Laboratório", 6));
 
-        mvc.perform(post("/api/hubs").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/hubs").with(operator()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"code\":\"LAB\",\"name\":\"Laboratório\",\"capacity\":6}"))
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", "/api/hubs/6"))
@@ -54,7 +57,7 @@ class HubControllerTest {
 
     @Test
     void invalidBodyIs422AndDoesNotReachTheService() throws Exception {
-        mvc.perform(post("/api/hubs").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/hubs").with(operator()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"code\":\"\",\"name\":\"Laboratório\",\"capacity\":0}"))
                 .andExpect(status().is(422))
                 .andExpect(jsonPath("$.detail", containsString("capacity")))
@@ -66,7 +69,7 @@ class HubControllerTest {
     void duplicateCodeIs409() throws Exception {
         when(service.registerHub(any())).thenThrow(new BusinessRuleException("a hub with code GATE already exists"));
 
-        mvc.perform(post("/api/hubs").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/hubs").with(operator()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"code\":\"GATE\",\"name\":\"Portaria 2\",\"capacity\":4}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("a hub with code GATE already exists"));
@@ -83,7 +86,7 @@ class HubControllerTest {
     void updateReturnsTheUpdatedHub() throws Exception {
         when(service.updateHub(eq(4L), any())).thenReturn(new HubDto(4L, "WH-A", "Armazém A", 12));
 
-        mvc.perform(put("/api/hubs/4").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(put("/api/hubs/4").with(operator()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Armazém A\",\"capacity\":12}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.capacity").value(12));

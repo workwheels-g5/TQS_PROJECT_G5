@@ -66,3 +66,13 @@ cd backend && ./mvnw verify      # unit + integration tests (needs Docker)
 cd frontend && npm test          # frontend component tests (Vitest)
 cd e2e && npm ci && npx playwright install chromium && npm test   # E2E against the running stack
 ```
+
+### First admin
+
+Accounts have one of four roles (`EMPLOYEE`, `OPERATOR`, `CLIENT_MANAGER`, `ADMIN`); new ones are `EMPLOYEE`. There is no seeded admin and no extra secret: register normally, then promote that account once, on the VM:
+
+```bash
+docker compose exec db psql -U workwheels -c "UPDATE employee SET role='ADMIN' WHERE email='...';"
+```
+
+After that the admin changes other roles with `PATCH /api/admin/employees/{id}/role` (`{"role": "OPERATOR"}`). A new role applies from that person's next login.

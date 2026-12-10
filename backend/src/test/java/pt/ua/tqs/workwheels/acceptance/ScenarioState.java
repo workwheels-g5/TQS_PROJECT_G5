@@ -12,4 +12,6 @@ public class ScenarioState {
     Long hubId;
     MvcResult lastResponse;
     String rejectionReason;
+    /** Session token of the user the scenario logged in as; null means an operator is used behind the scenes. */
+    String token;
 }

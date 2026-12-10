@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static pt.ua.tqs.workwheels.AccessTestSupport.operator;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,10 +15,12 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import pt.ua.tqs.workwheels.WebSecurityTest;
 import pt.ua.tqs.workwheels.common.BusinessRuleException;
 import pt.ua.tqs.workwheels.common.NotFoundException;
 
 @WebMvcTest(VehicleController.class)
+@WebSecurityTest
 class VehicleControllerTest {
 
     private static final String SC_020_AT_HUB_1 = """
@@ -34,7 +37,8 @@ class VehicleControllerTest {
         when(service.register(any()))
                 .thenReturn(new VehicleDto(5L, "SC-020", "WH-A", VehicleStatus.AVAILABLE, 100));
 
-        mvc.perform(post("/api/vehicles").contentType(MediaType.APPLICATION_JSON).content(SC_020_AT_HUB_1))
+        mvc.perform(post("/api/vehicles").with(operator())
+                        .contentType(MediaType.APPLICATION_JSON).content(SC_020_AT_HUB_1))
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", "/api/vehicles/5"))
                 .andExpect(jsonPath("$.code").value("SC-020"))
@@ -45,7 +49,8 @@ class VehicleControllerTest {
     void registerAtAFullHubReturns409WithTheReason() throws Exception {
         when(service.register(any())).thenThrow(new BusinessRuleException("hub full"));
 
-        mvc.perform(post("/api/vehicles").contentType(MediaType.APPLICATION_JSON).content(SC_020_AT_HUB_1))
+        mvc.perform(post("/api/vehicles").with(operator())
+                        .contentType(MediaType.APPLICATION_JSON).content(SC_020_AT_HUB_1))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("hub full"));
     }
@@ -54,14 +59,15 @@ class VehicleControllerTest {
     void registerAtAnUnknownHubReturns404() throws Exception {
         when(service.register(any())).thenThrow(new NotFoundException("hub not found"));
 
-        mvc.perform(post("/api/vehicles").contentType(MediaType.APPLICATION_JSON).content(SC_020_AT_HUB_1))
+        mvc.perform(post("/api/vehicles").with(operator())
+                        .contentType(MediaType.APPLICATION_JSON).content(SC_020_AT_HUB_1))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.detail").value("hub not found"));
     }
 
     @Test
     void registerWithAnInvalidCodeReturns422() throws Exception {
-        mvc.perform(post("/api/vehicles").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/vehicles").with(operator()).contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"code": "scooter 1", "hubId": 1}"""))
                 .andExpect(status().isUnprocessableContent())
@@ -70,7 +76,7 @@ class VehicleControllerTest {
 
     @Test
     void registerWithoutHubReturns422() throws Exception {
-        mvc.perform(post("/api/vehicles").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/vehicles").with(operator()).contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"code": "SC-020"}"""))
                 .andExpect(status().isUnprocessableContent())
@@ -81,7 +87,8 @@ class VehicleControllerTest {
     void concurrentDuplicateRegistrationReturns409() throws Exception {
         when(service.register(any())).thenThrow(new DataIntegrityViolationException("duplicate key"));
 
-        mvc.perform(post("/api/vehicles").contentType(MediaType.APPLICATION_JSON).content(SC_020_AT_HUB_1))
+        mvc.perform(post("/api/vehicles").with(operator())
+                        .contentType(MediaType.APPLICATION_JSON).content(SC_020_AT_HUB_1))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("conflicting data, please retry"));
     }
