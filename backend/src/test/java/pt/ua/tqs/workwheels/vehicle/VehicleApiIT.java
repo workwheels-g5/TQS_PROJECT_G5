@@ -1,5 +1,7 @@
 package pt.ua.tqs.workwheels.vehicle;
 
+import static org.hamcrest.Matchers.contains;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -57,6 +59,61 @@ class VehicleApiIT {
     @Test
     void scooterCannotBeRegisteredAtAnUnknownHub() throws Exception {
         register("SC-001", -1L).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void scootersThatAreNotAvailableAreNotListed() throws Exception {
+        addScooter("SC-001", gateHubId, "AVAILABLE", 80);
+        addScooter("SC-002", gateHubId, "RESERVED", 80);
+        addScooter("SC-003", gateHubId, "IN_USE", 80);
+        addScooter("SC-004", gateHubId, "MAINTENANCE", 80);
+        addScooter("SC-005", gateHubId, "INACTIVE", 80);
+        addScooter("SC-006", gateHubId, "RETIRED", 80);
+
+        listAvailable(gateHubId)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].code", contains("SC-001")));
+    }
+
+    @Test
+    void availableScootersAreListedInCodeOrder() throws Exception {
+        addScooter("SC-002", gateHubId, "AVAILABLE", 80);
+        addScooter("SC-001", gateHubId, "AVAILABLE", 80);
+
+        listAvailable(gateHubId).andExpect(jsonPath("$[*].code", contains("SC-001", "SC-002")));
+    }
+
+    @Test
+    void scootersAtOtherHubsAreNotListed() throws Exception {
+        long productionHubId = jdbc.queryForObject("SELECT id FROM hub WHERE code = 'PROD'", Long.class);
+        addScooter("SC-001", gateHubId, "AVAILABLE", 80);
+        addScooter("SC-002", productionHubId, "AVAILABLE", 80);
+
+        listAvailable(gateHubId).andExpect(jsonPath("$[*].code", contains("SC-001")));
+    }
+
+    @Test
+    void hubWithoutUsableScootersGivesAnEmptyList() throws Exception {
+        addScooter("SC-001", gateHubId, "AVAILABLE", 10);
+
+        listAvailable(gateHubId)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray())
+                .andExpect(jsonPath("$").isEmpty());
+    }
+
+    @Test
+    void availableScootersOfAnUnknownHubCannotBeListed() throws Exception {
+        listAvailable(-1L).andExpect(status().isNotFound());
+    }
+
+    private ResultActions listAvailable(long hubId) throws Exception {
+        return mvc.perform(get("/api/hubs/{id}/vehicles", hubId));
+    }
+
+    private void addScooter(String code, long hubId, String status, int battery) {
+        jdbc.update("INSERT INTO vehicle (code, hub_id, status, battery_level) VALUES (?, ?, ?, ?)",
+                code, hubId, status, battery);
     }
 
     private ResultActions register(String code, long hubId) throws Exception {
