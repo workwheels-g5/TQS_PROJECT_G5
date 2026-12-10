@@ -39,7 +39,7 @@ Estado: **Feito** · **Parcial** (em curso, com evidência parcial) · **Por faz
 | Q3 | Análise de vulnerabilidades das dependências | E | Feito | Job `dependency-scan` (OSV-Scanner) no [ci.yml](../../.github/workflows/ci.yml); vulnerabilidade detetada e corrigida em [#22](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/22) |
 | Q4 | Revisão de código por pares | E | Feito | Revisões aprovadas em [#20](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/20), [#21](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/21), [#22](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/22) |
 | Q5 | Guia de contribuição | E | Feito | [CONTRIBUTING.md](../../CONTRIBUTING.md) |
-| Q6 | Análise de imagens de containers ou outros testes de segurança | V | Por fazer | SCRUM-58 (Trivy) |
+| Q6 | Análise de imagens de containers ou outros testes de segurança | V | Feito | Job `image-scan` (Trivy) no [ci.yml](../../.github/workflows/ci.yml), sobre as imagens do backend, frontend e simulador (SCRUM-58) |
 | D1 | Feature branches, main protegido, merge por PR | E | Feito | [CONTRIBUTING.md](../../CONTRIBUTING.md#branches); bloqueio por proteção visível em [#20](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/20); fluxo definido em [#21](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/21) |
 | D2 | CI com quality gate, badge e notificação de falha | E | Feito | [ci.yml](../../.github/workflows/ci.yml), [execuções](https://github.com/workwheels-g5/TQS_PROJECT_G5/actions/workflows/ci.yml), badge no [README](../../README.md) |
 | D3 | Infraestrutura como código | E | Feito | [docker-compose.yml](../../docker-compose.yml), [docker-compose.prod.yml](../../docker-compose.prod.yml) |
@@ -113,7 +113,7 @@ O guia completo está em [CONTRIBUTING.md](../../CONTRIBUTING.md), alinhado com 
 **Segurança**
 - No código: *issues* de segurança e *security hotspots* do SonarQube, revistos no próprio PR.
 - Nas dependências: o OSV-Scanner corre em cada build sobre o SBOM do backend (CycloneDX) e o lockfile do frontend; o build falha com qualquer vulnerabilidade conhecida. Quem a encontra abre um PR de correção no próprio dia (exemplo: [#22](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/22)). A equipa preferiu o OSV-Scanner ao Dependabot para evitar dezenas de PRs automáticos de versões.
-- Imagens de containers: análise com Trivy planeada (SCRUM-58).
+- Nas imagens de containers: o Trivy analisa em cada build as imagens que vão para a VM (backend, frontend e simulador), incluindo os pacotes do sistema base, que o OSV-Scanner não vê. O build falha com vulnerabilidades CRITICAL que já têm correção; as HIGH ficam só no relatório. O deploy só corre se esta análise passar.
 
 **Acessibilidade**
 - Verificações automáticas com axe (regras WCAG 2.1 A e AA) nas páginas principais, nos modos claro e escuro, dentro do workflow E2E; qualquer violação faz o teste falhar e mostra a regra e os elementos. Cada página nova entra no `accessibility.spec.ts`. O teclado também é verificado: o link "Saltar para o conteúdo" é o primeiro elemento focado.
@@ -163,6 +163,7 @@ Uma story está pronta quando:
 - **Job Frontend:** `npm ci`, lint e build.
 - **Job Dependency scan:** SBOM do backend e OSV-Scanner sobre backend e frontend.
 - **Job Xray:** importa os resultados para o Xray nos pushes para `dev` e `main` (ver 2.3).
+- **Job Image scan:** constrói as imagens Docker do backend, frontend e simulador e analisa-as com o Trivy (ver 3.4).
 - **Falhas:** o GitHub notifica por e-mail quem fez o push quando o workflow falha; o estado aparece no PR e no badge do [README](../../README.md).
 
 **Entrega contínua**
