@@ -19,6 +19,7 @@ import pt.ua.tqs.workwheels.vehicle.VehicleRepository;
 @Service
 public class TripService {
 
+    /** How many hubs with free space are suggested when the destination is full. */
     static final int NEAREST_HUBS = 3;
 
     private final TripRepository trips;
@@ -38,6 +39,10 @@ public class TripService {
         this.maintenanceService = maintenanceService;
     }
 
+    /**
+     * Starts a trip without reservation: checklist confirmed (R11), inside the operating hours (R2), no other
+     * active trip for the employee (R8), and a scooter that is AVAILABLE with at least 20 % battery (R5).
+     */
     @Transactional
     public TripDto start(StartTripRequest request) {
         if (!request.checklistConfirmed()) {
@@ -48,6 +53,7 @@ public class TripService {
             throw new BusinessRuleException("outside operating hours (07:00-20:00)");
         }
 
+        // The scooter row stays locked until commit, so two employees cannot both take it.
         Vehicle vehicle = vehicles.findWithLockById(request.vehicleId())
                 .orElseThrow(() -> new NotFoundException("scooter not found"));
         String employee = request.employeeEmail().trim().toLowerCase(Locale.ROOT);
@@ -59,6 +65,10 @@ public class TripService {
         return TripDto.from(trips.save(Trip.start(vehicle, employee, startHub, now)));
     }
 
+    /**
+     * Ends the trip at a hub with a free slot (R7). At a full hub it is rejected and the nearest hubs with free
+     * space are returned in the problem detail ("nearestHubs").
+     */
     @Transactional
     public TripDto end(Long tripId, EndTripRequest request) {
         Trip trip = trips.findWithLockById(tripId).orElseThrow(() -> tripNotFound(tripId));
@@ -66,6 +76,7 @@ public class TripService {
             throw new BusinessRuleException("trip already ended");
         }
 
+        // Same hub lock as registering a scooter, so the last free slot cannot be taken twice.
         Hub destination = hubs.findWithLockById(request.hubId())
                 .orElseThrow(() -> new NotFoundException("hub not found"));
         if (vehicles.countByHub(destination) >= destination.getCapacity()) {
@@ -73,11 +84,11 @@ public class TripService {
                     Map.of("nearestHubs", hubService.nearestWithFreeSpace(destination, NEAREST_HUBS)));
         }
 
+        // Lock the scooter to prevent concurrent fault events from interfering with trip completion.
         Vehicle vehicle = vehicles.findWithLockById(trip.getVehicle().getId())
-        .orElseThrow(() -> new NotFoundException("scooter not found"));
+                .orElseThrow(() -> new NotFoundException("scooter not found"));
         trip.end(destination, clock.instant());
         vehicle.endRideAt(destination);
-
 
         // Defer maintenance until the active trip has ended.
         if (maintenanceService.hasOpenTicket(vehicle.getId())) {
