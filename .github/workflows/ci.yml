@@ -209,9 +209,18 @@ jobs:
           cucumber=results/cucumber-results/cucumber.json
           python3 .github/scripts/merge-junit.py $( [ -f "$cucumber" ] && echo --cucumber "$cucumber" ) \
             junit.xml $(find results/junit-results -name 'TEST-*.xml')
-          curl --silent --show-error --fail-with-body -H "Authorization: Bearer $XRAY_TOKEN" -H "Content-Type: text/xml" -X POST \
-            --data-binary @junit.xml \
-            "$XRAY_API/import/execution/junit?projectKey=$JIRA_PROJECT&testPlanKey=$XRAY_TEST_PLAN&revision=$GITHUB_SHA"
+          # The multipart import lets the Test Execution have a readable name ("CI dev · sha · #PR SCRUM-n · date")
+          # instead of "Execution results [timestamp]"; xrayFields puts it in the v1.0 Test Plan.
+          subject=$(git log -1 --format=%s "$GITHUB_SHA")
+          pr=$(grep -oE '#[0-9]+' <<< "$subject" | tail -1 || true)
+          story=$(grep -oE 'SCRUM-[0-9]+' <<< "$subject" | head -1 || true)
+          summary="CI ${GITHUB_REF_NAME} · ${GITHUB_SHA::7} · $(echo $pr $story) · $(TZ=Europe/Lisbon date +'%d/%m %H:%M')"
+          jq -n --arg summary "$summary" --arg project "$JIRA_PROJECT" --arg plan "$XRAY_TEST_PLAN" --arg rev "$GITHUB_SHA" \
+            '{fields: {project: {key: $project}, summary: $summary, issuetype: {name: "Test Execution"}},
+              xrayFields: {testPlanKey: $plan, revision: $rev}}' > xray-info.json
+          curl --silent --show-error --fail-with-body -H "Authorization: Bearer $XRAY_TOKEN" -X POST \
+            -F "results=@junit.xml" -F "info=@xray-info.json" \
+            "$XRAY_API/import/execution/junit/multipart"
 
   # D4: every push to main that passes the jobs above is deployed to the group VM with Docker Compose.
   # Runs on the self-hosted runner installed on deti-tqs-22 (the VM is only reachable inside the UA network).
