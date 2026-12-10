@@ -52,8 +52,8 @@ class TripApiIT {
     void oneScooterAtWarehouseA() {
         clock.reset();
 
-        jdbc.execute("DELETE FROM maintenance_ticket");
         jdbc.execute("DELETE FROM trip");
+        jdbc.execute("DELETE FROM maintenance_ticket");
         jdbc.execute("DELETE FROM vehicle");
 
         jdbc.update("UPDATE hub SET capacity = 10 WHERE code = 'GATE'");

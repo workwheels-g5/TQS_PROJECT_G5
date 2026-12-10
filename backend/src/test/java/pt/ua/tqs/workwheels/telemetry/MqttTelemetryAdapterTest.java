@@ -114,70 +114,70 @@ class MqttTelemetryAdapterTest {
         verify(telemetry, never()).receiveFault(any());
     }
 
-        @Test
-void unknownTopicIsIgnored() {
-    adapter().handle(
-            "workwheels/vehicles/SC-001/unknown",
-            bytes("{}"));
+    @Test
+    void unknownTopicIsIgnored() {
+        adapter().handle(
+                "workwheels/vehicles/SC-001/unknown",
+                bytes("{}"));
 
-    verifyNoInteractions(telemetry);
-}
+        verifyNoInteractions(telemetry);
+    }
 
-@Test
-void malformedFaultEventIsDropped() {
-    adapter().handle(EVENTS_TOPIC, bytes("{not json"));
+    @Test
+    void malformedFaultEventIsDropped() {
+        adapter().handle(EVENTS_TOPIC, bytes("{not json"));
 
-    verifyNoInteractions(telemetry);
-}
+        verifyNoInteractions(telemetry);
+    }
 
-@Test
-void faultEventWithoutTimestampIsDropped() {
-    adapter().handle(EVENTS_TOPIC, bytes("""
-            {
-                "vehicleCode": "SC-001",
-                "type": "FAULT",
-                "code": "BRAKE_SENSOR"
-            }
-            """));
+    @Test
+    void faultEventWithoutTimestampIsDropped() {
+        adapter().handle(EVENTS_TOPIC, bytes("""
+                {
+                    "vehicleCode": "SC-001",
+                    "type": "FAULT",
+                    "code": "BRAKE_SENSOR"
+                }
+                """));
 
-    verifyNoInteractions(telemetry);
-}
+        verifyNoInteractions(telemetry);
+    }
 
-@Test
-void faultEventWithOversizedCodeIsDropped() {
-    String faultCode = "A".repeat(101);
+    @Test
+    void faultEventWithOversizedCodeIsDropped() {
+        String faultCode = "A".repeat(101);
 
-    adapter().handle(EVENTS_TOPIC, bytes("""
-            {
-                "vehicleCode": "SC-001",
-                "timestamp": "2026-12-08T01:00:00Z",
-                "type": "FAULT",
-                "code": "%s"
-            }
-            """.formatted(faultCode)));
+        adapter().handle(EVENTS_TOPIC, bytes("""
+                {
+                    "vehicleCode": "SC-001",
+                    "timestamp": "2026-12-08T01:00:00Z",
+                    "type": "FAULT",
+                    "code": "%s"
+                }
+                """.formatted(faultCode)));
 
-    verifyNoInteractions(telemetry);
-}
+        verifyNoInteractions(telemetry);
+    }
 
-@Test
-void faultEventWithMaximumCodeLengthIsAccepted() {
-    String faultCode = "A".repeat(100);
+    @Test
+    void faultEventWithMaximumCodeLengthIsAccepted() {
+        String faultCode = "A".repeat(100);
 
-    adapter().handle(EVENTS_TOPIC, bytes("""
-            {
-                "vehicleCode": "SC-001",
-                "timestamp": "2026-12-08T01:00:00Z",
-                "type": "FAULT",
-                "code": "%s"
-            }
-            """.formatted(faultCode)));
+        adapter().handle(EVENTS_TOPIC, bytes("""
+                {
+                    "vehicleCode": "SC-001",
+                    "timestamp": "2026-12-08T01:00:00Z",
+                    "type": "FAULT",
+                    "code": "%s"
+                }
+                """.formatted(faultCode)));
 
-    verify(telemetry).receiveFault(new FaultEvent(
-            "SC-001",
-            Instant.parse("2026-12-08T01:00:00Z"),
-            "FAULT",
-            faultCode));
-}
+        verify(telemetry).receiveFault(new FaultEvent(
+                "SC-001",
+                Instant.parse("2026-12-08T01:00:00Z"),
+                "FAULT",
+                faultCode));
+    }
 
     private static byte[] bytes(String text) {
         return text.getBytes(StandardCharsets.UTF_8);

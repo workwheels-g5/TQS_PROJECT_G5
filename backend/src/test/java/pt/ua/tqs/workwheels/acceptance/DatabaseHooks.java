@@ -24,10 +24,16 @@ public class DatabaseHooks {
     @Before(order = 10)
     public void emptyTheFleet() {
 
-        jdbc.execute("DELETE FROM maintenance_ticket");
         jdbc.execute("DELETE FROM trip");
+        jdbc.execute("DELETE FROM maintenance_ticket");
         jdbc.execute("DELETE FROM vehicle");
     }
+
+    @Before(order = 20)
+    public void emptyEmployees() {
+        jdbc.execute("DELETE FROM employee");
+    }
+
     @Before(order = 100)
     public void resetHubsToTheSeed() {
         jdbc.update("DELETE FROM hub WHERE code NOT IN ('GATE', 'ADMIN', 'PROD', 'WH-A', 'WH-B')");

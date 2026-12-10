@@ -27,6 +27,8 @@ services:
       DB_URL: jdbc:postgresql://db:5432/workwheels
       DB_USER: workwheels
       DB_PASSWORD: ${DB_PASSWORD:-workwheels}
+      # Local default only; the VM requires the real secret (docker-compose.prod.yml)
+      JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-me-at-least-32-chars}
       MQTT_ENABLED: "true"
       MQTT_URL: tcp://broker:1883
     depends_on:
@@ -54,5 +56,33 @@ services:
       - broker
     restart: unless-stopped
 
+  prometheus:
+    image: prom/prometheus:v3.13.5
+    volumes:
+      - ./infra/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./infra/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus-data:/prometheus
+    depends_on:
+      - backend
+    ports:
+      - "9090:9090"
+
+  grafana:
+    image: grafana/grafana:13.3.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infra/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - prometheus
+    ports:
+      - "3001:3000"
+
 volumes:
   db-data:
+  prometheus-data:
+  grafana-data:

@@ -27,11 +27,11 @@ Estado: **Feito** · **Parcial** (em curso, com evidência parcial) · **Por faz
 | T1 | BDD: cenários Gherkin automatizados com Cucumber | E | Parcial | Runner `AcceptanceIT` e [features/](../../backend/src/test/resources/features/) ([#23](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/23)) |
 | T2 | Testes unitários da lógica de negócio | E | Parcial | [HubServiceTest](../../backend/src/test/java/pt/ua/tqs/workwheels/hub/HubServiceTest.java) |
 | T3 | Testes de integração, separados | E | Parcial | [HubApiIT](../../backend/src/test/java/pt/ua/tqs/workwheels/hub/HubApiIT.java), failsafe no [pom.xml](../../backend/pom.xml) |
-| T4 | Testes end-to-end da UI web | E | Por fazer | SCRUM-49 (Playwright) |
+| T4 | Testes end-to-end da UI web | E | Parcial | Playwright em [e2e/](../../e2e/) com workflow próprio [e2e.yml](../../.github/workflows/e2e.yml) (SCRUM-49); o fluxo reservar → viagem entra com a SCRUM-30 e a SCRUM-31 |
 | T5 | SLOs verificados por teste de carga k6 | E | Parcial | SLOs na [Especificação do Produto](../product-specification/product-specification.md); k6 na SCRUM-48 |
 | T6 | Test-driven development | V | Por fazer | Commits *test first* a acumular nas stories de regras de negócio (ver 5.2) |
 | T7 | Pairwise testing | V | Não adotado | |
-| T8 | Verificações automáticas de acessibilidade | V | Por fazer | SCRUM-59 (axe com Playwright) |
+| T8 | Verificações automáticas de acessibilidade | V | Feito | axe (WCAG 2.1 AA) nas páginas principais, em modo claro e escuro, em [accessibility.spec.ts](../../e2e/tests/accessibility.spec.ts) (SCRUM-59); encontrou contraste insuficiente no modo escuro, corrigido no mesmo PR |
 | T9 | Teste de contrato do feed GBFS | V | Não adotado | A concretização não publica feed GBFS |
 | T10 | Outros testes não funcionais | V | Não adotado | |
 | Q1 | Análise estática e dashboard de cobertura | E | Feito | [SonarCloud](https://sonarcloud.io/dashboard?id=workwheels-g5_TQS_PROJECT_G5), JaCoCo no [pom.xml](../../backend/pom.xml) |
@@ -39,13 +39,13 @@ Estado: **Feito** · **Parcial** (em curso, com evidência parcial) · **Por faz
 | Q3 | Análise de vulnerabilidades das dependências | E | Feito | Job `dependency-scan` (OSV-Scanner) no [ci.yml](../../.github/workflows/ci.yml); vulnerabilidade detetada e corrigida em [#22](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/22) |
 | Q4 | Revisão de código por pares | E | Feito | Revisões aprovadas em [#20](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/20), [#21](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/21), [#22](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/22) |
 | Q5 | Guia de contribuição | E | Feito | [CONTRIBUTING.md](../../CONTRIBUTING.md) |
-| Q6 | Análise de imagens de containers ou outros testes de segurança | V | Por fazer | SCRUM-58 (Trivy) |
+| Q6 | Análise de imagens de containers ou outros testes de segurança | V | Feito | Job `image-scan` (Trivy) no [ci.yml](../../.github/workflows/ci.yml), sobre as imagens do backend, frontend e simulador (SCRUM-58) |
 | D1 | Feature branches, main protegido, merge por PR | E | Feito | [CONTRIBUTING.md](../../CONTRIBUTING.md#branches); bloqueio por proteção visível em [#20](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/20); fluxo definido em [#21](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/21) |
 | D2 | CI com quality gate, badge e notificação de falha | E | Feito | [ci.yml](../../.github/workflows/ci.yml), [execuções](https://github.com/workwheels-g5/TQS_PROJECT_G5/actions/workflows/ci.yml), badge no [README](../../README.md) |
 | D3 | Infraestrutura como código | E | Feito | [docker-compose.yml](../../docker-compose.yml), [docker-compose.prod.yml](../../docker-compose.prod.yml) |
 | D4 | Continuous delivery com dados representativos | E | Parcial | Job `deploy` do `main` na VM, http://deti-tqs-22.ua.pt/ ([#27](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/27), SCRUM-23); dados representativos na SCRUM-52 |
 | D5 | Staging e produção separados | V | Não adotado | Uma só VM de deployment |
-| D6 | Observabilidade com alertas sobre SLOs | V | Por fazer | O backend já expõe `/actuator/prometheus`; Prometheus e Grafana planeados |
+| D6 | Observabilidade com alertas sobre SLOs | V | Parcial | Prometheus e Grafana no [docker-compose.yml](../../docker-compose.yml); painel e um alerta por SLO em [infra/](../../infra/) (SCRUM-61). Painéis ainda vazios até existirem os endpoints: SLO1 (`GET /api/hubs/{id}/vehicles`, SCRUM-29), SLO2 (reservas, SCRUM-30) e SLO4 (timer `workwheels.telemetry.lag`, depois do #26) |
 | AI1 | Política de IA e declaração de uso | E | Parcial | §6.1 e §6.2; declaração final na iteração 5 |
 | AI2 | Instruções versionadas para agentes | E | Feito | [AGENTS.md](../../AGENTS.md) |
 | AI3 | Revisão de código assistida por IA | E | Parcial | Revisões assistidas registadas em [#22](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/22), [#21](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/21), [#23](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/23); processo em [#28](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/28) (SCRUM-47) |
@@ -113,10 +113,10 @@ O guia completo está em [CONTRIBUTING.md](../../CONTRIBUTING.md), alinhado com 
 **Segurança**
 - No código: *issues* de segurança e *security hotspots* do SonarQube, revistos no próprio PR.
 - Nas dependências: o OSV-Scanner corre em cada build sobre o SBOM do backend (CycloneDX) e o lockfile do frontend; o build falha com qualquer vulnerabilidade conhecida. Quem a encontra abre um PR de correção no próprio dia (exemplo: [#22](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/22)). A equipa preferiu o OSV-Scanner ao Dependabot para evitar dezenas de PRs automáticos de versões.
-- Imagens de containers: análise com Trivy planeada (SCRUM-58).
+- Nas imagens de containers: o Trivy analisa em cada build as imagens que vão para a VM (backend, frontend e simulador), incluindo os pacotes do sistema base, que o OSV-Scanner não vê. O build falha com vulnerabilidades CRITICAL que já têm correção; as HIGH ficam só no relatório. O deploy só corre se esta análise passar.
 
 **Acessibilidade**
-- Verificações automáticas com axe nas páginas principais, dentro dos testes E2E (SCRUM-59).
+- Verificações automáticas com axe (regras WCAG 2.1 A e AA) nas páginas principais, nos modos claro e escuro, dentro do workflow E2E; qualquer violação faz o teste falhar e mostra a regra e os elementos. Cada página nova entra no `accessibility.spec.ts`. O teclado também é verificado: o link "Saltar para o conteúdo" é o primeiro elemento focado.
 
 ## 4 Pipeline de entrega contínua (CI/CD) e observabilidade
 
@@ -163,6 +163,7 @@ Uma story está pronta quando:
 - **Job Frontend:** `npm ci`, lint e build.
 - **Job Dependency scan:** SBOM do backend e OSV-Scanner sobre backend e frontend.
 - **Job Xray:** importa os resultados para o Xray nos pushes para `dev` e `main` (ver 2.3).
+- **Job Image scan:** constrói as imagens Docker do backend, frontend e simulador e analisa-as com o Trivy (ver 3.4).
 - **Falhas:** o GitHub notifica por e-mail quem fez o push quando o workflow falha; o estado aparece no PR e no badge do [README](../../README.md).
 
 **Entrega contínua**
@@ -174,8 +175,9 @@ Uma story está pronta quando:
 
 ### 4.3 Observabilidade do sistema
 
-- O backend expõe `/actuator/health` e `/actuator/prometheus` (Micrometer).
-- Planeado (D6): Prometheus e Grafana no docker-compose, com painéis para os SLOs da [Especificação do Produto](../product-specification/product-specification.md) (latência p95 da API, taxa de erros, atraso da telemetria) e um alerta por SLO.
+- O backend expõe `/actuator/health` e `/actuator/prometheus` (Micrometer, com histogramas de latência para calcular o p95).
+- O Prometheus ([config](../../infra/prometheus/prometheus.yml)) recolhe as métricas a cada 15 s e avalia um alerta por SLO da [Especificação do Produto](../product-specification/product-specification.md) ([alerts.yml](../../infra/prometheus/alerts.yml)): latência p95 da leitura e da reserva, taxa de erros, atraso da telemetria e disponibilidade.
+- O Grafana arranca já configurado a partir do repositório, com o painel *WorkWheels · SLOs* (um gráfico por SLO, com o limite marcado). Na VM: http://deti-tqs-22.ua.pt:3001 (leitura sem login; só na rede da UA). Prometheus: http://deti-tqs-22.ua.pt:9090/alerts.
 
 ### 4.4 Repositório de artefactos
 
@@ -190,7 +192,7 @@ Não usado: as imagens são construídas na própria VM a partir do `main`.
 | Unitários | JUnit 5, Mockito, AssertJ | Cada push (surefire) | `./mvnw test` |
 | Integração | Spring Boot Test, Testcontainers | Cada push (failsafe) | `./mvnw verify` |
 | Aceitação (BDD) | Cucumber + MockMvc | Cada push (failsafe) | `./mvnw verify` |
-| E2E | Playwright | Workflow próprio (nightly / manual) | a definir na SCRUM-49 |
+| E2E | Playwright | Workflow próprio: nightly no `main`, manual e nos PRs que mudam `e2e/` | Relatório HTML como artefacto do workflow |
 | Carga | k6 com thresholds dos SLOs | Antes de cada release, contra a VM | a definir na SCRUM-48 |
 
 - Os testes unitários, de integração e de aceitação correm em cada push e fazem parte do job *Backend*, que é obrigatório para o merge: um teste a falhar bloqueia o PR.
@@ -205,6 +207,7 @@ Não usado: as imagens são construídas na própria VM a partir do `main`.
   - Persistência e API REST: `@SpringBootTest` com MockMvc e PostgreSQL em Testcontainers, sobre o esquema criado pelas migrações Flyway.
   - Adaptador do simulador: Mosquitto real em Testcontainers; o adaptador MQTT é o único a conhecer o broker.
   - Pagamentos: gateway simulado por trás do `PaymentPort`.
+- **Frontend:** testes de componentes com Vitest e Testing Library (`*.test.ts(x)` em `frontend/src`), com a API simulada; correm no job *Frontend* do CI (`npm test`). Testam o que o utilizador vê (texto, papéis ARIA), não a implementação.
 - **TDD:** nas regras críticas, o commit com os testes vem antes do commit com o código (*test first*), para ficar visível no histórico.
 
 ### 5.3 Testes de aceitação
