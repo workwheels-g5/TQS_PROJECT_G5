@@ -57,6 +57,16 @@ describe('api client', () => {
     await expect(api('/hubs')).rejects.toMatchObject({ status: 502, detail: null, message: 'HTTP 502' })
   })
 
+  it('keeps the whole problem detail, with the properties a rule adds', async () => {
+    mockFetch(json(409, { detail: 'hub full', nearestHubs: [{ code: 'ADMIN' }] }))
+
+    await expect(api('/trips/7/end', { method: 'POST', body: { hubId: 1 } })).rejects.toMatchObject({
+      status: 409,
+      detail: 'hub full',
+      problem: { detail: 'hub full', nearestHubs: [{ code: 'ADMIN' }] },
+    })
+  })
+
   it('returns nothing for 204 No Content', async () => {
     mockFetch(new Response(null, { status: 204 }))
 
