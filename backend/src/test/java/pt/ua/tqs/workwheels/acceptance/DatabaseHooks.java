@@ -1,17 +1,13 @@
 package pt.ua.tqs.workwheels.acceptance;
 
-import io.cucumber.java.Before;
 import java.util.List;
+
 import org.springframework.jdbc.core.JdbcTemplate;
 
-/**
- * Every scenario starts from the seeded campus with an empty fleet: scenarios share the Spring context and the
- * PostgreSQL container with the *IT tests, so data left by one test must not change the result of another
- * (QA Manual 5.1). Hooks for tables that reference hubs must run before the hub reset (lower {@code order}).
- */
-public class DatabaseHooks {
+import io.cucumber.java.Before;
 
-    /** Same rows as V1__create_hub.sql: code, name, capacity. */
+
+public class DatabaseHooks {
     private static final List<Object[]> SEEDED_HUBS = List.of(
             new Object[] {"Portaria", 10, "GATE"},
             new Object[] {"Edifício Administrativo", 12, "ADMIN"},
@@ -27,7 +23,9 @@ public class DatabaseHooks {
 
     @Before(order = 10)
     public void emptyTheFleet() {
+
         jdbc.execute("DELETE FROM trip");
+        jdbc.execute("DELETE FROM maintenance_ticket");
         jdbc.execute("DELETE FROM vehicle");
     }
 
