@@ -29,7 +29,9 @@ STORY_RULES = [
     (r"^VehicleTest#.*(?i:telemetry)", ["SCRUM-34"]),
     (r"^VehicleTest#.*(?i:ride)", ["SCRUM-31"]),
     (r"^(Auth(ApiIT|ControllerTest|ServiceTest)|RegisterRequestValidationTest|TokenServiceTest)#", ["SCRUM-24"]),
-    (r"^(MqttTelemetry(AdapterTest|IT)|TelemetryReadingTest|TelemetryServiceTest)#", ["SCRUM-34"]),
+    # Fault and ticket tests in the telemetry classes test the automatic ticket (SCRUM-35), not the adapter.
+    (r"^(MqttTelemetry(AdapterTest|IT)|TelemetryReadingTest|TelemetryServiceTest)#(?!.*(?i:fault|critical|maintenance|ticket))",
+     ["SCRUM-34"]),
     (r"^(FaultEventTest|Maintenance\w*Test)#", ["SCRUM-35"]),
     (r"^(MqttTelemetry(AdapterTest|IT)|TelemetryServiceTest|Trip(ApiIT|ServiceTest))#.*(?i:fault|critical|maintenance|ticket)",
      ["SCRUM-35"]),
