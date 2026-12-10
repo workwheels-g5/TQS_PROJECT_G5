@@ -12,7 +12,7 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, element: <HubsPage /> },
       { path: 'login', element: <LoginPage /> },
-      // Not behind <RequireAuth> yet: login does not exist (SCRUM-24); the employee types the company email.
+      // Not behind <RequireAuth> yet: trips still take the company email instead of the session token (SCRUM-192).
       { path: 'trip', element: <TripPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],

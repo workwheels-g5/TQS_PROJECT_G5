@@ -17,7 +17,7 @@ export type Trip = {
 /** A hub with free slots, suggested when the destination is full (R7); the distance may be unknown. */
 export type NearbyHub = { id: number; code: string; name: string; freeSlots: number; distanceMetres: number | null }
 
-/** Until login exists (SCRUM-24) the employee is identified by the company email. */
+/** Until trips use the session token (SCRUM-192) the employee is identified by the company email. */
 export const startTrip = (employeeEmail: string, vehicleId: number, checklistConfirmed: boolean) =>
   api<Trip>('/trips', { method: 'POST', body: { employeeEmail, vehicleId, checklistConfirmed } })
 
