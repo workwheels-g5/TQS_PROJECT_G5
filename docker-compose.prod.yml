@@ -1,0 +1,29 @@
+# Deployment on the group VM (deti-tqs-22), applied on top of docker-compose.yml by the CI deploy job:
+#   docker compose -p workwheels -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# Only the UI is public (port 80); nginx forwards /api to the backend. The broker and the backend stay private.
+# restart: the stack comes back by itself after a VM reboot.
+services:
+  db:
+    restart: unless-stopped
+
+  broker:
+    ports: !reset []
+    restart: unless-stopped
+
+  backend:
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set}
+    ports: !override
+      - "127.0.0.1:8080:8080"
+    restart: unless-stopped
+
+  frontend:
+    ports: !override
+      - "80:80"
+    restart: unless-stopped
+
+  prometheus:
+    restart: unless-stopped
+
+  grafana:
+    restart: unless-stopped

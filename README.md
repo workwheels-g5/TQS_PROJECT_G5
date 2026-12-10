@@ -1,6 +1,6 @@
 # WorkWheels — corporate e-scooter fleet-as-a-service
 
-[![CI](https://github.com/zardo17/TQS_PROJECT_G5/actions/workflows/ci.yml/badge.svg)](https://github.com/zardo17/TQS_PROJECT_G5/actions/workflows/ci.yml)
+[![CI](https://github.com/workwheels-g5/TQS_PROJECT_G5/actions/workflows/ci.yml/badge.svg)](https://github.com/workwheels-g5/TQS_PROJECT_G5/actions/workflows/ci.yml)
 
 TQS 2026/27 · Group G5
 
@@ -27,11 +27,24 @@ All members are developers.
 
 | Resource | Link |
 |---|---|
-| Jira backlog | *to add* |
+| Jira backlog | https://ua-tqs-project-g5.atlassian.net/jira/software/projects/SCRUM/boards/1 |
 | API documentation (OpenAPI) | *to add (I3)* |
-| Static analysis (SonarCloud) | *to add (I2)* |
-| Observability dashboard | *to add* |
-| Deployed application | *to add (I3)* |
+| Static analysis (SonarCloud) | https://sonarcloud.io/dashboard?id=workwheels-g5_TQS_PROJECT_G5 |
+| Observability dashboard (Grafana) | http://deti-tqs-22.ua.pt:3001/d/workwheels-slos (UA network or VPN) |
+| Deployed application | http://deti-tqs-22.ua.pt (UA network or VPN) |
+
+## Iterations
+
+Each iteration ends with a git tag on the integration branch; its GitHub release holds the two reports (Product Specification and QA Manual) as PDFs at that point. The PDFs are generated with [docs/scripts/build-report-pdfs.sh](docs/scripts/build-report-pdfs.sh).
+
+| Tag | Iteration | Highlights |
+|---|---|---|
+| [iter1](https://github.com/workwheels-g5/TQS_PROJECT_G5/releases/tag/iter1) | 10–16 Nov | Walking skeleton, CI pipeline, report drafts |
+| [iter2](https://github.com/workwheels-g5/TQS_PROJECT_G5/releases/tag/iter2) | 17–23 Nov | Product Owner fix in the specification; the iteration's work was still on feature branches |
+| [iter3](https://github.com/workwheels-g5/TQS_PROJECT_G5/releases/tag/iter3) | 24–30 Nov | Same reports as iter2; the iteration's work entered `dev` in iteration 4 |
+| [iter4](https://github.com/workwheels-g5/TQS_PROJECT_G5/releases/tag/iter4) | 1–7 Dec | Protected `dev`, SonarCloud gate, CD to the VM, Cucumber, Xray, QA Manual v1, simulator, MQTT adapter, scooter registration |
+
+`iter5`, `v1.0` and `final_v1` are created on `main` with the final release (SCRUM-260).
 
 ## Repository layout
 
@@ -40,7 +53,7 @@ backend/     Spring Boot 4.1 · Java 21 · PostgreSQL · Flyway
 frontend/    React + TypeScript (Vite), served by nginx
 simulator/   fleet telemetry simulator (MQTT)
 infra/       broker and deployment configuration
-docs/        product specification, QA manual, Jira backlog, meetings, presentation
+docs/        product specification, QA manual, Jira backlog, meetings, presentation, report PDF script
 .github/     CI workflow (incl. dependency scan), PR template
 AGENTS.md    instructions for AI agents
 ```
@@ -48,6 +61,8 @@ AGENTS.md    instructions for AI agents
 ## Running locally
 
 ```bash
-docker compose up --build        # UI http://localhost:3000 · API http://localhost:8080/api/hubs
+docker compose up --build        # UI http://localhost:3000 · API http://localhost:8080/api/hubs · Grafana http://localhost:3001
 cd backend && ./mvnw verify      # unit + integration tests (needs Docker)
+cd frontend && npm test          # frontend component tests (Vitest)
+cd e2e && npm ci && npx playwright install chromium && npm test   # E2E against the running stack
 ```

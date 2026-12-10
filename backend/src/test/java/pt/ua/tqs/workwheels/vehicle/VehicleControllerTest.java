@@ -1,0 +1,88 @@
+package pt.ua.tqs.workwheels.vehicle;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import pt.ua.tqs.workwheels.common.BusinessRuleException;
+import pt.ua.tqs.workwheels.common.NotFoundException;
+
+@WebMvcTest(VehicleController.class)
+class VehicleControllerTest {
+
+    private static final String SC_020_AT_HUB_1 = """
+            {"code": "SC-020", "hubId": 1}""";
+
+    @Autowired
+    private MockMvc mvc;
+
+    @MockitoBean
+    private VehicleService service;
+
+    @Test
+    void registerReturns201WithLocationAndTheNewScooter() throws Exception {
+        when(service.register(any()))
+                .thenReturn(new VehicleDto(5L, "SC-020", "WH-A", VehicleStatus.AVAILABLE, 100));
+
+        mvc.perform(post("/api/vehicles").contentType(MediaType.APPLICATION_JSON).content(SC_020_AT_HUB_1))
+                .andExpect(status().isCreated())
+                .andExpect(header().string("Location", "/api/vehicles/5"))
+                .andExpect(jsonPath("$.code").value("SC-020"))
+                .andExpect(jsonPath("$.status").value("AVAILABLE"));
+    }
+
+    @Test
+    void registerAtAFullHubReturns409WithTheReason() throws Exception {
+        when(service.register(any())).thenThrow(new BusinessRuleException("hub full"));
+
+        mvc.perform(post("/api/vehicles").contentType(MediaType.APPLICATION_JSON).content(SC_020_AT_HUB_1))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("hub full"));
+    }
+
+    @Test
+    void registerAtAnUnknownHubReturns404() throws Exception {
+        when(service.register(any())).thenThrow(new NotFoundException("hub not found"));
+
+        mvc.perform(post("/api/vehicles").contentType(MediaType.APPLICATION_JSON).content(SC_020_AT_HUB_1))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("hub not found"));
+    }
+
+    @Test
+    void registerWithAnInvalidCodeReturns422() throws Exception {
+        mvc.perform(post("/api/vehicles").contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"code": "scooter 1", "hubId": 1}"""))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.detail").value("code: must match \"SC-\\d{3}\""));
+    }
+
+    @Test
+    void registerWithoutHubReturns422() throws Exception {
+        mvc.perform(post("/api/vehicles").contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"code": "SC-020"}"""))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.detail").value("hubId: must not be null"));
+    }
+
+    @Test
+    void concurrentDuplicateRegistrationReturns409() throws Exception {
+        when(service.register(any())).thenThrow(new DataIntegrityViolationException("duplicate key"));
+
+        mvc.perform(post("/api/vehicles").contentType(MediaType.APPLICATION_JSON).content(SC_020_AT_HUB_1))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("conflicting data, please retry"));
+    }
+}

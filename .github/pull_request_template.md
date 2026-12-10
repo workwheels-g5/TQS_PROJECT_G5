@@ -19,6 +19,14 @@ SCRUM-XXX: <!-- the PR title must also start with the story key, e.g. "SCRUM-12 
 - [ ] AI-assisted (tool: ______) — I reviewed and understand every line
 - [ ] Spec-driven generation (AI4) — link to the Gherkin / spec: ______
 
+## AI review
+
+<!-- Run the AI review on the diff (AGENTS.md › Review guidelines) and record every finding. Write "No findings" if there are none. -->
+
+| # | Finding | Decision | Reason |
+|---|---|---|---|
+| 1 |  | ✅ Accepted / ❌ Rejected |  |
+
 ## Review checklist (reviewer)
 
 - [ ] Meets the story's acceptance criteria
