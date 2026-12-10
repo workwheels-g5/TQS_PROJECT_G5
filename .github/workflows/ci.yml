@@ -83,6 +83,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - run: npm test
       - run: npm run build
 
   dependency-scan:
@@ -100,12 +101,38 @@ jobs:
       - name: Resolve backend dependencies (SBOM)
         working-directory: backend
         run: ./mvnw -B -q org.cyclonedx:cyclonedx-maven-plugin:2.9.1:makeBom -DoutputFormat=json -DoutputName=bom.cdx
-      # Q3: checks backend (SBOM) and frontend (npm lockfile) dependencies against the OSV database
+      # Q3: checks backend (SBOM), frontend and E2E (npm lockfiles) dependencies against the OSV database
       # on every build. Fails the build when a known vulnerability is found. No pull requests are opened.
       - name: Scan dependencies
         run: >
           docker run --rm -v "$PWD":/src:ro ghcr.io/google/osv-scanner:v2.6.0
-          scan source --lockfile=/src/backend/target/bom.cdx.json --lockfile=/src/frontend/package-lock.json
+          scan source --lockfile=/src/backend/target/bom.cdx.json --lockfile=/src/frontend/package-lock.json --lockfile=/src/e2e/package-lock.json
+
+  # Q6: builds the Docker images that are deployed to the VM and scans them with Trivy
+  # (OS packages and libraries inside the image, not covered by the OSV-Scanner).
+  # Fails on CRITICAL vulnerabilities that already have a fix; HIGH ones are only reported.
+  image-scan:
+    name: Container image scan (Trivy)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [backend, frontend, simulator]
+    env:
+      TRIVY: >-
+        docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache
+        aquasec/trivy:0.70.0 image --scanners vuln --no-progress
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the ${{ matrix.service }} image
+        run: docker build -t workwheels-${{ matrix.service }}:ci ./${{ matrix.service }}
+
+      - name: Report HIGH and CRITICAL vulnerabilities
+        run: $TRIVY --severity HIGH,CRITICAL --exit-code 0 workwheels-${{ matrix.service }}:ci
+
+      - name: Fail on fixable CRITICAL vulnerabilities
+        run: $TRIVY --severity CRITICAL --ignore-unfixed --exit-code 1 workwheels-${{ matrix.service }}:ci        
 
   simulator:
     name: Simulator - tests and coverage
@@ -171,26 +198,24 @@ jobs:
           echo "::add-mask::$token"
           echo "XRAY_TOKEN=$token" >> "$GITHUB_ENV"
 
-      - name: Import JUnit results
+      # The Cucumber scenarios arrive through the JUnit report of AcceptanceIT (one Test per scenario). Their
+      # @SCRUM-n tags are added as the "requirements" property, so Xray links each Test to its story. The Cucumber
+      # JSON endpoint is not used: it only accepts scenarios that already exist in Jira as Cucumber Tests.
+      - name: Import JUnit and Cucumber results
         if: steps.creds.outputs.present == 'true'
         run: |
-          python3 .github/scripts/merge-junit.py junit.xml $(find results/junit-results -name 'TEST-*.xml')
+          cucumber=results/cucumber-results/cucumber.json
+          python3 .github/scripts/merge-junit.py $( [ -f "$cucumber" ] && echo --cucumber "$cucumber" ) \
+            junit.xml $(find results/junit-results -name 'TEST-*.xml')
           curl --silent --show-error --fail-with-body -H "Authorization: Bearer $XRAY_TOKEN" -H "Content-Type: text/xml" -X POST \
             --data-binary @junit.xml \
             "$XRAY_API/import/execution/junit?projectKey=$JIRA_PROJECT&revision=$GITHUB_SHA"
-
-      - name: Import Cucumber results
-        if: steps.creds.outputs.present == 'true' && hashFiles('results/cucumber-results/cucumber.json') != ''
-        run: |
-          curl --silent --show-error --fail-with-body -H "Authorization: Bearer $XRAY_TOKEN" -H "Content-Type: application/json" -X POST \
-            --data-binary @results/cucumber-results/cucumber.json \
-            "$XRAY_API/import/execution/cucumber"
 
   # D4: every push to main that passes the jobs above is deployed to the group VM with Docker Compose.
   # Runs on the self-hosted runner installed on deti-tqs-22 (the VM is only reachable inside the UA network).
   deploy:
     name: Deploy to deti-tqs-22
-    needs: [backend, frontend, dependency-scan]
+    needs: [backend, frontend, dependency-scan, image-scan]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: [self-hosted, deti-tqs-22]
     concurrency:
@@ -199,6 +224,7 @@ jobs:
     env:
       DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
       GRAFANA_PASSWORD: ${{ secrets.GRAFANA_PASSWORD }}
+      JWT_SECRET: ${{ secrets.JWT_SECRET }}
     steps:
       # Without the secret, compose would fall back to the development password, and PostgreSQL keeps
       # the password it was first started with.

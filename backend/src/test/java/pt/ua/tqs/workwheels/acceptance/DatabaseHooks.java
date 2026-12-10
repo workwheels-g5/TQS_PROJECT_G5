@@ -5,9 +5,9 @@ import java.util.List;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * Every scenario starts from the seeded campus: scenarios share the Spring context and the PostgreSQL
- * container with the *IT tests, so data left by one test must not change the result of another (QA Manual 4.2).
- * Hooks for tables that reference hubs must run before this one (lower {@code order}).
+ * Every scenario starts from the seeded campus with an empty fleet: scenarios share the Spring context and the
+ * PostgreSQL container with the *IT tests, so data left by one test must not change the result of another
+ * (QA Manual 5.1). Hooks for tables that reference hubs must run before the hub reset (lower {@code order}).
  */
 public class DatabaseHooks {
 
@@ -23,6 +23,17 @@ public class DatabaseHooks {
 
     public DatabaseHooks(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
+    }
+
+    @Before(order = 10)
+    public void emptyTheFleet() {
+        jdbc.execute("DELETE FROM trip");
+        jdbc.execute("DELETE FROM vehicle");
+    }
+
+    @Before(order = 20)
+    public void emptyEmployees() {
+        jdbc.execute("DELETE FROM employee");
     }
 
     @Before(order = 100)

@@ -50,4 +50,6 @@ AGENTS.md    instructions for AI agents
 ```bash
 docker compose up --build        # UI http://localhost:3000 · API http://localhost:8080/api/hubs · Grafana http://localhost:3001
 cd backend && ./mvnw verify      # unit + integration tests (needs Docker)
+cd frontend && npm test          # frontend component tests (Vitest)
+cd e2e && npm ci && npx playwright install chromium && npm test   # E2E against the running stack
 ```

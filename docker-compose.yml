@@ -27,6 +27,9 @@ services:
       DB_URL: jdbc:postgresql://db:5432/workwheels
       DB_USER: workwheels
       DB_PASSWORD: ${DB_PASSWORD:-workwheels}
+      # Local default only; the VM requires the real secret (docker-compose.prod.yml)
+      JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-me-at-least-32-chars}
+      MQTT_ENABLED: "true"
       MQTT_URL: tcp://broker:1883
     depends_on:
       db:

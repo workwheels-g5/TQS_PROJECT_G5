@@ -23,15 +23,15 @@ Estado: **Feito** · **Parcial** (em curso, com evidência parcial) · **Por faz
 | PM2 | User stories com pontos e critérios de aceitação | E | Feito | [backlog.csv](../jira/backlog.csv) e [board](https://ua-tqs-project-g5.atlassian.net/jira/software/projects/SCRUM/boards/1) |
 | PM3 | Jira ligado ao Git | E | Parcial | Chave `SCRUM-n` em branches, commits e PRs (ex.: [#20](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/20)); painel *Development* depende da app GitHub for Jira (SCRUM-53) |
 | PM4 | Burndown e velocity | E | Parcial | Sprint 2 fechado e Sprint 4 iniciado no Jira; relatórios a ligar no fim do Sprint 4 |
-| PM5 | Cobertura de requisitos no Xray | E | Parcial | Job `xray-import` ([#24](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/24)); falta ativar o Xray no Jira |
+| PM5 | Cobertura de requisitos no Xray | E | Feito | Job `xray-import` ([#24](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/24)): uma Test Execution por build do `dev`/`main`; os cenários Cucumber ficam ligados à sua story (ver 2.3) |
 | T1 | BDD: cenários Gherkin automatizados com Cucumber | E | Parcial | Runner `AcceptanceIT` e [features/](../../backend/src/test/resources/features/) ([#23](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/23)) |
 | T2 | Testes unitários da lógica de negócio | E | Parcial | [HubServiceTest](../../backend/src/test/java/pt/ua/tqs/workwheels/hub/HubServiceTest.java) |
 | T3 | Testes de integração, separados | E | Parcial | [HubApiIT](../../backend/src/test/java/pt/ua/tqs/workwheels/hub/HubApiIT.java), failsafe no [pom.xml](../../backend/pom.xml) |
-| T4 | Testes end-to-end da UI web | E | Por fazer | SCRUM-49 (Playwright) |
+| T4 | Testes end-to-end da UI web | E | Parcial | Playwright em [e2e/](../../e2e/) com workflow próprio [e2e.yml](../../.github/workflows/e2e.yml) (SCRUM-49); o fluxo reservar → viagem entra com a SCRUM-30 e a SCRUM-31 |
 | T5 | SLOs verificados por teste de carga k6 | E | Parcial | SLOs na [Especificação do Produto](../product-specification/product-specification.md); k6 na SCRUM-48 |
 | T6 | Test-driven development | V | Por fazer | Commits *test first* a acumular nas stories de regras de negócio (ver 5.2) |
 | T7 | Pairwise testing | V | Não adotado | |
-| T8 | Verificações automáticas de acessibilidade | V | Por fazer | SCRUM-59 (axe com Playwright) |
+| T8 | Verificações automáticas de acessibilidade | V | Feito | axe (WCAG 2.1 AA) nas páginas principais, em modo claro e escuro, em [accessibility.spec.ts](../../e2e/tests/accessibility.spec.ts) (SCRUM-59); encontrou contraste insuficiente no modo escuro, corrigido no mesmo PR |
 | T9 | Teste de contrato do feed GBFS | V | Não adotado | A concretização não publica feed GBFS |
 | T10 | Outros testes não funcionais | V | Não adotado | |
 | Q1 | Análise estática e dashboard de cobertura | E | Feito | [SonarCloud](https://sonarcloud.io/dashboard?id=workwheels-g5_TQS_PROJECT_G5), JaCoCo no [pom.xml](../../backend/pom.xml) |
@@ -39,7 +39,7 @@ Estado: **Feito** · **Parcial** (em curso, com evidência parcial) · **Por faz
 | Q3 | Análise de vulnerabilidades das dependências | E | Feito | Job `dependency-scan` (OSV-Scanner) no [ci.yml](../../.github/workflows/ci.yml); vulnerabilidade detetada e corrigida em [#22](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/22) |
 | Q4 | Revisão de código por pares | E | Feito | Revisões aprovadas em [#20](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/20), [#21](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/21), [#22](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/22) |
 | Q5 | Guia de contribuição | E | Feito | [CONTRIBUTING.md](../../CONTRIBUTING.md) |
-| Q6 | Análise de imagens de containers ou outros testes de segurança | V | Por fazer | SCRUM-58 (Trivy) |
+| Q6 | Análise de imagens de containers ou outros testes de segurança | V | Feito | Job `image-scan` (Trivy) no [ci.yml](../../.github/workflows/ci.yml), sobre as imagens do backend, frontend e simulador (SCRUM-58) |
 | D1 | Feature branches, main protegido, merge por PR | E | Feito | [CONTRIBUTING.md](../../CONTRIBUTING.md#branches); bloqueio por proteção visível em [#20](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/20); fluxo definido em [#21](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/21) |
 | D2 | CI com quality gate, badge e notificação de falha | E | Feito | [ci.yml](../../.github/workflows/ci.yml), [execuções](https://github.com/workwheels-g5/TQS_PROJECT_G5/actions/workflows/ci.yml), badge no [README](../../README.md) |
 | D3 | Infraestrutura como código | E | Feito | [docker-compose.yml](../../docker-compose.yml), [docker-compose.prod.yml](../../docker-compose.prod.yml) |
@@ -78,8 +78,8 @@ Todos os elementos desenvolvem; além disso:
 
 ### 2.3 Acompanhamento da cobertura de requisitos
 
-- Cada cenário Cucumber tem a tag da story (`@SCRUM-n`); ao importar os resultados, o Xray liga o teste à story. Os testes JUnit relevantes ligam-se à story no Xray com a relação *tests*.
-- Em cada build do `dev` e do `main`, o job `xray-import` do CI importa os resultados JUnit e Cucumber, criando uma *Test Execution* por build.
+- Cada cenário Cucumber tem a tag da story (`@SCRUM-n`). Os cenários chegam ao Xray pelo relatório JUnit do `AcceptanceIT` (um Test por cenário); o script [merge-junit.py](../../.github/scripts/merge-junit.py) junta a cada um a propriedade `requirements` com a story da tag, e o Xray liga o teste à story. Os testes JUnit relevantes ligam-se à story no Xray com a relação *tests*.
+- Em cada build do `dev` e do `main`, o job `xray-import` do CI importa numa só chamada os resultados JUnit, incluindo os cenários Cucumber, criando uma *Test Execution* por build. Não se usa a importação de JSON Cucumber do Xray, que só aceita cenários já criados no Jira como testes do tipo Cucumber.
 - A cobertura de cada sprint consulta-se no relatório *Traceability* do Xray; as stories core sem testes são assinaladas na revisão do sprint.
 
 ## 3 Gestão da qualidade do código
@@ -113,10 +113,10 @@ O guia completo está em [CONTRIBUTING.md](../../CONTRIBUTING.md), alinhado com 
 **Segurança**
 - No código: *issues* de segurança e *security hotspots* do SonarQube, revistos no próprio PR.
 - Nas dependências: o OSV-Scanner corre em cada build sobre o SBOM do backend (CycloneDX) e o lockfile do frontend; o build falha com qualquer vulnerabilidade conhecida. Quem a encontra abre um PR de correção no próprio dia (exemplo: [#22](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/22)). A equipa preferiu o OSV-Scanner ao Dependabot para evitar dezenas de PRs automáticos de versões.
-- Imagens de containers: análise com Trivy planeada (SCRUM-58).
+- Nas imagens de containers: o Trivy analisa em cada build as imagens que vão para a VM (backend, frontend e simulador), incluindo os pacotes do sistema base, que o OSV-Scanner não vê. O build falha com vulnerabilidades CRITICAL que já têm correção; as HIGH ficam só no relatório. O deploy só corre se esta análise passar.
 
 **Acessibilidade**
-- Verificações automáticas com axe nas páginas principais, dentro dos testes E2E (SCRUM-59).
+- Verificações automáticas com axe (regras WCAG 2.1 A e AA) nas páginas principais, nos modos claro e escuro, dentro do workflow E2E; qualquer violação faz o teste falhar e mostra a regra e os elementos. Cada página nova entra no `accessibility.spec.ts`. O teclado também é verificado: o link "Saltar para o conteúdo" é o primeiro elemento focado.
 
 ## 4 Pipeline de entrega contínua (CI/CD) e observabilidade
 
@@ -163,6 +163,7 @@ Uma story está pronta quando:
 - **Job Frontend:** `npm ci`, lint e build.
 - **Job Dependency scan:** SBOM do backend e OSV-Scanner sobre backend e frontend.
 - **Job Xray:** importa os resultados para o Xray nos pushes para `dev` e `main` (ver 2.3).
+- **Job Image scan:** constrói as imagens Docker do backend, frontend e simulador e analisa-as com o Trivy (ver 3.4).
 - **Falhas:** o GitHub notifica por e-mail quem fez o push quando o workflow falha; o estado aparece no PR e no badge do [README](../../README.md).
 
 **Entrega contínua**
@@ -191,7 +192,7 @@ Não usado: as imagens são construídas na própria VM a partir do `main`.
 | Unitários | JUnit 5, Mockito, AssertJ | Cada push (surefire) | `./mvnw test` |
 | Integração | Spring Boot Test, Testcontainers | Cada push (failsafe) | `./mvnw verify` |
 | Aceitação (BDD) | Cucumber + MockMvc | Cada push (failsafe) | `./mvnw verify` |
-| E2E | Playwright | Workflow próprio (nightly / manual) | a definir na SCRUM-49 |
+| E2E | Playwright | Workflow próprio: nightly no `main`, manual e nos PRs que mudam `e2e/` | Relatório HTML como artefacto do workflow |
 | Carga | k6 com thresholds dos SLOs | Antes de cada release, contra a VM | a definir na SCRUM-48 |
 
 - Os testes unitários, de integração e de aceitação correm em cada push e fazem parte do job *Backend*, que é obrigatório para o merge: um teste a falhar bloqueia o PR.
@@ -206,6 +207,7 @@ Não usado: as imagens são construídas na própria VM a partir do `main`.
   - Persistência e API REST: `@SpringBootTest` com MockMvc e PostgreSQL em Testcontainers, sobre o esquema criado pelas migrações Flyway.
   - Adaptador do simulador: Mosquitto real em Testcontainers; o adaptador MQTT é o único a conhecer o broker.
   - Pagamentos: gateway simulado por trás do `PaymentPort`.
+- **Frontend:** testes de componentes com Vitest e Testing Library (`*.test.ts(x)` em `frontend/src`), com a API simulada; correm no job *Frontend* do CI (`npm test`). Testam o que o utilizador vê (texto, papéis ARIA), não a implementação.
 - **TDD:** nas regras críticas, o commit com os testes vem antes do commit com o código (*test first*), para ficar visível no histórico.
 
 ### 5.3 Testes de aceitação
