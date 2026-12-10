@@ -2,11 +2,13 @@ package pt.ua.tqs.workwheels.vehicle;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -84,5 +86,25 @@ class VehicleControllerTest {
         mvc.perform(post("/api/vehicles").contentType(MediaType.APPLICATION_JSON).content(SC_020_AT_HUB_1))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("conflicting data, please retry"));
+    }
+
+    @Test
+    void listAvailableReturns200WithTheScooterCodeAndBattery() throws Exception {
+        when(service.listAvailableAt(1L))
+                .thenReturn(List.of(new VehicleDto(5L, "SC-020", "WH-A", VehicleStatus.AVAILABLE, 80)));
+
+        mvc.perform(get("/api/hubs/1/vehicles"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].code").value("SC-020"))
+                .andExpect(jsonPath("$[0].batteryLevel").value(80));
+    }
+
+    @Test
+    void listAvailableAtAnUnknownHubReturns404() throws Exception {
+        when(service.listAvailableAt(99L)).thenThrow(new NotFoundException("hub not found"));
+
+        mvc.perform(get("/api/hubs/99/vehicles"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("hub not found"));
     }
 }

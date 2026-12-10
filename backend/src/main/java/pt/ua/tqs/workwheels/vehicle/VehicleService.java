@@ -1,5 +1,6 @@
 package pt.ua.tqs.workwheels.vehicle;
 
+import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pt.ua.tqs.workwheels.common.BusinessRuleException;
@@ -31,5 +32,16 @@ public class VehicleService {
             throw new BusinessRuleException("hub full");
         }
         return VehicleDto.from(vehicles.save(Vehicle.registerAt(request.code(), hub)));
+    }
+
+    /** The scooters an employee can take at the hub (R5: AVAILABLE with at least 20 % battery), sorted by code. */
+    @Transactional(readOnly = true)
+    public List<VehicleDto> listAvailableAt(Long hubId) {
+        Hub hub = hubs.findById(hubId).orElseThrow(() -> new NotFoundException("hub not found"));
+        // A hub holds at most a few dozen scooters, so filtering here keeps R5 in one place (Vehicle.isBookable).
+        return vehicles.findByHubOrderByCode(hub).stream()
+                .filter(Vehicle::isBookable)
+                .map(VehicleDto::from)
+                .toList();
     }
 }
