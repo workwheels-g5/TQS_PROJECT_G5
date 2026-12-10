@@ -1,9 +1,11 @@
 name: E2E
 
-# Playwright against the full stack (SCRUM-49). Not part of every build (QA Manual 5.3):
-# nightly on main, by hand from the Actions tab, and on PRs that change the E2E tests themselves,
-# whatever their base branch (stacked PRs too).
+# Playwright against the full stack (SCRUM-49). Not part of every feature build (QA Manual 5.3):
+# after each merge into dev or main, nightly on main, by hand from the Actions tab, and on PRs that change
+# the E2E tests themselves, whatever their base branch (stacked PRs too).
 on:
+  push:
+    branches: [dev, main]
   schedule:
     - cron: "0 3 * * *"
   workflow_dispatch:
@@ -20,6 +22,11 @@ jobs:
     name: E2E - Playwright
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      # Empty on forks and until the secrets exist: the Xray step is then skipped.
+      XRAY_CLIENT_ID: ${{ secrets.XRAY_CLIENT_ID }}
+      XRAY_CLIENT_SECRET: ${{ secrets.XRAY_CLIENT_SECRET }}
+      XRAY_API: https://xray.cloud.getxray.app/api/v2
     steps:
       - uses: actions/checkout@v4
 
@@ -70,3 +77,19 @@ jobs:
       - name: Stop the stack
         if: always()
         run: docker compose down -v
+
+      # PM5: the E2E results go to Xray as their own Test Execution, only for dev and main (same rule as the CI).
+      # Each test carries a "requirements" property with its story (see e2e/tests/story.ts), so it shows in the
+      # story's test coverage next to the Cucumber scenarios.
+      - name: Import the E2E results into Xray
+        if: ${{ !cancelled() && github.event_name != 'pull_request' && (github.ref_name == 'dev' || github.ref_name == 'main') && env.XRAY_CLIENT_ID != '' }}
+        run: |
+          token=$(curl --silent --show-error --fail-with-body -H "Content-Type: application/json" -X POST \
+            --data "{\"client_id\":\"$XRAY_CLIENT_ID\",\"client_secret\":\"$XRAY_CLIENT_SECRET\"}" \
+            "$XRAY_API/authenticate" | tr -d '"')
+          echo "::add-mask::$token"
+          jq -n --arg summary "E2E Playwright · ${GITHUB_REF_NAME} · ${GITHUB_SHA::7}" \
+            '{fields: {project: {key: "SCRUM"}, summary: $summary, issuetype: {name: "Test Execution"}}}' > xray-info.json
+          curl --silent --show-error --fail-with-body -H "Authorization: Bearer $token" -X POST \
+            -F "results=@e2e/test-results/junit.xml" -F "info=@xray-info.json" \
+            "$XRAY_API/import/execution/junit/multipart"

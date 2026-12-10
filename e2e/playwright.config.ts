@@ -9,7 +9,12 @@ export default defineConfig({
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  reporter: [['list'], ['html', { open: 'never' }], ['junit', { outputFile: 'test-results/junit.xml' }]],
+  reporter: [
+    ['list'],
+    ['html', { open: 'never' }],
+    // Annotations become JUnit <property> elements: a 'requirements' annotation links the test to its story in Xray.
+    ['junit', { outputFile: 'test-results/junit.xml', embedAnnotationsAsProperties: true }],
+  ],
   use: {
     baseURL: process.env.BASE_URL ?? 'http://localhost:3000',
     locale: 'pt-PT',
