@@ -1,9 +1,5 @@
 package pt.ua.tqs.workwheels.vehicle;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,6 +10,10 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import pt.ua.tqs.workwheels.TestcontainersConfiguration;
 
 /** Full stack: HTTP -> service -> JPA -> Flyway-migrated PostgreSQL (Testcontainers). */
@@ -33,8 +33,10 @@ class VehicleApiIT {
     @BeforeEach
     void cleanFleet() {
         jdbc.execute("DELETE FROM trip");
+        jdbc.execute("DELETE FROM maintenance_ticket");
         jdbc.execute("DELETE FROM vehicle");
-        gateHubId = jdbc.queryForObject("SELECT id FROM hub WHERE code = 'GATE'", Long.class);
+        gateHubId = jdbc.queryForObject(
+            "SELECT id FROM hub WHERE code = 'GATE'", Long.class);
     }
 
     @Test

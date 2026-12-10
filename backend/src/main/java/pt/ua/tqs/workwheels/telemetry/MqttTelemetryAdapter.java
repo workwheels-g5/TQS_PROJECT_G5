@@ -4,6 +4,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+
 import org.eclipse.paho.client.mqttv3.IMqttDeliveryToken;
 import org.eclipse.paho.client.mqttv3.MqttCallbackExtended;
 import org.eclipse.paho.client.mqttv3.MqttClient;
@@ -16,6 +17,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.stereotype.Component;
+
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -82,10 +84,19 @@ public class MqttTelemetryAdapter implements SmartLifecycle, MqttCallbackExtende
     @Override
     public void connectComplete(boolean reconnect, String serverUri) {
         try {
-            client.subscribe(properties.telemetryTopic(), QOS_AT_LEAST_ONCE);
-            log.info("Subscribed to {} on {}", properties.telemetryTopic(), serverUri);
+            client.subscribe(
+                    properties.telemetryTopic(), QOS_AT_LEAST_ONCE);
+
+            client.subscribe(
+                    properties.eventsTopic(), QOS_AT_LEAST_ONCE);
+
+            log.info("Subscribed to {} and {} on {}",
+                    properties.telemetryTopic(),
+                    properties.eventsTopic(),
+                    serverUri);
+
         } catch (MqttException e) {
-            log.error("Could not subscribe to {}", properties.telemetryTopic(), e);
+            log.error("Could not subscribe to MQTT topics", e);
         }
     }
 
@@ -96,10 +107,28 @@ public class MqttTelemetryAdapter implements SmartLifecycle, MqttCallbackExtende
 
     void handle(String topic, byte[] payload) {
         try {
-            telemetry.receive(json.readValue(payload, TelemetryReading.class));
+            if (topic.endsWith("/events")) {
+                FaultEvent event = json.readValue(
+                        payload, FaultEvent.class);
+
+                telemetry.receiveFault(event);
+
+            } else if (topic.endsWith("/telemetry")) {
+                TelemetryReading reading = json.readValue(
+                        payload, TelemetryReading.class);
+
+                telemetry.receive(reading);
+
+            } else {
+                log.warn("Unknown MQTT topic {} ignored", topic);
+            }
+
         } catch (JacksonException | IllegalArgumentException e) {
-            log.warn("Invalid telemetry on {} dropped: {}", topic, e.getMessage());
-            log.debug("Payload: {}", new String(payload, StandardCharsets.UTF_8));
+            log.warn("Invalid message on {} dropped: {}",
+                    topic, e.getMessage());
+
+            log.debug("Payload: {}",
+                    new String(payload, StandardCharsets.UTF_8));
         }
     }
 

@@ -137,6 +137,19 @@ public class Vehicle {
         return true;
     }
 
+    public boolean markForMaintenance() {
+        if (status == VehicleStatus.RETIRED) {
+            return false;
+        }
+
+        if (status != VehicleStatus.IN_USE) {
+            this.status = VehicleStatus.MAINTENANCE;
+        }
+
+        return true;
+    }
+
+
     /** Starts a ride (R5): the scooter must be AVAILABLE with at least 20 % battery; it leaves its hub. */
     public void startRide() {
         if (status != VehicleStatus.AVAILABLE) {
@@ -157,4 +170,5 @@ public class Vehicle {
         this.status = VehicleStatus.AVAILABLE;
         this.hub = destination;
     }
+
 }

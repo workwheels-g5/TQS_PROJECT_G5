@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -18,13 +19,21 @@ import tools.jackson.databind.json.JsonMapper;
 class MqttTelemetryAdapterTest {
 
     private static final String TOPIC = "workwheels/vehicles/SC-001/telemetry";
+    private static final String EVENTS_TOPIC = "workwheels/vehicles/SC-001/events";
 
     @Mock
     private TelemetryPort telemetry;
 
     private MqttTelemetryAdapter adapter() {
-        return new MqttTelemetryAdapter(telemetry, JsonMapper.builder().build(),
-                new MqttProperties(true, "tcp://localhost:1883", "test", "workwheels/vehicles/+/telemetry"));
+        return new MqttTelemetryAdapter(
+                telemetry,
+                JsonMapper.builder().build(),
+                new MqttProperties(
+                        true,
+                        "tcp://localhost:1883",
+                        "test",
+                        "workwheels/vehicles/+/telemetry",
+                        "workwheels/vehicles/+/events"));
     }
 
     @Test
@@ -57,6 +66,116 @@ class MqttTelemetryAdapterTest {
                 """));
 
         verify(telemetry, never()).receive(any());
+    }
+
+    @Test
+    void validFaultEventIsHandedToTheTelemetryPort() {
+        adapter().handle(EVENTS_TOPIC, bytes("""
+                {
+                    "vehicleCode": "SC-001",
+                    "timestamp": "2026-12-08T01:00:00Z",
+                    "type": "FAULT",
+                    "code": "BRAKE_SENSOR"
+                }
+                """));
+
+        verify(telemetry).receiveFault(new FaultEvent(
+                "SC-001",
+                Instant.parse("2026-12-08T01:00:00Z"),
+                "FAULT",
+                "BRAKE_SENSOR"));
+    }
+
+    @Test
+    void invalidEventTypeIsDropped() {
+        adapter().handle(EVENTS_TOPIC, bytes("""
+                {
+                    "vehicleCode": "SC-001",
+                    "timestamp": "2026-12-08T01:00:00Z",
+                    "type": "UNKNOWN",
+                    "code": "BRAKE_SENSOR"
+                }
+                """));
+
+        verify(telemetry, never()).receiveFault(any());
+    }
+
+    @Test
+    void faultEventWithoutCodeIsDropped() {
+        adapter().handle(EVENTS_TOPIC, bytes("""
+                {
+                    "vehicleCode": "SC-001",
+                    "timestamp": "2026-12-08T01:00:00Z",
+                    "type": "FAULT"
+                }
+                """));
+
+        verify(telemetry, never()).receiveFault(any());
+    }
+
+    @Test
+    void unknownTopicIsIgnored() {
+        adapter().handle(
+                "workwheels/vehicles/SC-001/unknown",
+                bytes("{}"));
+
+        verifyNoInteractions(telemetry);
+    }
+
+    @Test
+    void malformedFaultEventIsDropped() {
+        adapter().handle(EVENTS_TOPIC, bytes("{not json"));
+
+        verifyNoInteractions(telemetry);
+    }
+
+    @Test
+    void faultEventWithoutTimestampIsDropped() {
+        adapter().handle(EVENTS_TOPIC, bytes("""
+                {
+                    "vehicleCode": "SC-001",
+                    "type": "FAULT",
+                    "code": "BRAKE_SENSOR"
+                }
+                """));
+
+        verifyNoInteractions(telemetry);
+    }
+
+    @Test
+    void faultEventWithOversizedCodeIsDropped() {
+        String faultCode = "A".repeat(101);
+
+        adapter().handle(EVENTS_TOPIC, bytes("""
+                {
+                    "vehicleCode": "SC-001",
+                    "timestamp": "2026-12-08T01:00:00Z",
+                    "type": "FAULT",
+                    "code": "%s"
+                }
+                """.formatted(faultCode)));
+
+        verifyNoInteractions(telemetry);
+    }
+
+    @Test
+    void faultEventWithMaximumCodeLengthIsAccepted() {
+        String faultCode = "A".repeat(100);
+
+        adapter().handle(EVENTS_TOPIC, bytes("""
+                {
+                    "vehicleCode": "SC-001",
+                    "timestamp": "2026-12-08T01:00:00Z",
+                    "type": "FAULT",
+                    "code": "%s"
+                }
+                """.formatted(faultCode)));
+
+        verify(telemetry).receiveFault(new FaultEvent(
+                "SC-001",
+                Instant.parse("2026-12-08T01:00:00Z"),
+                "FAULT",
+                faultCode));
     }
 
     private static byte[] bytes(String text) {
