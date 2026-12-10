@@ -80,7 +80,7 @@ jobs:
 
       # PM5: the E2E results go to Xray as their own Test Execution, only for dev and main (same rule as the CI).
       # Each test carries a "requirements" property with its story (see e2e/tests/story.ts), so it shows in the
-      # story's test coverage next to the Cucumber scenarios.
+      # story's test coverage next to the Cucumber scenarios. The execution joins the v1.0 Test Plan (SCRUM-312).
       - name: Import the E2E results into Xray
         if: ${{ !cancelled() && github.event_name != 'pull_request' && (github.ref_name == 'dev' || github.ref_name == 'main') && env.XRAY_CLIENT_ID != '' }}
         run: |
@@ -88,8 +88,10 @@ jobs:
             --data "{\"client_id\":\"$XRAY_CLIENT_ID\",\"client_secret\":\"$XRAY_CLIENT_SECRET\"}" \
             "$XRAY_API/authenticate" | tr -d '"')
           echo "::add-mask::$token"
-          jq -n --arg summary "E2E Playwright · ${GITHUB_REF_NAME} · ${GITHUB_SHA::7}" \
-            '{fields: {project: {key: "SCRUM"}, summary: $summary, issuetype: {name: "Test Execution"}}}' > xray-info.json
+          jq -n --arg summary "E2E Playwright · ${GITHUB_REF_NAME} · ${GITHUB_SHA::7} · $(TZ=Europe/Lisbon date +'%d/%m %H:%M')" \
+            --arg rev "$GITHUB_SHA" \
+            '{fields: {project: {key: "SCRUM"}, summary: $summary, issuetype: {name: "Test Execution"}},
+              xrayFields: {testPlanKey: "SCRUM-312", revision: $rev}}' > xray-info.json
           curl --silent --show-error --fail-with-body -H "Authorization: Bearer $token" -X POST \
             -F "results=@e2e/test-results/junit.xml" -F "info=@xray-info.json" \
             "$XRAY_API/import/execution/junit/multipart"
