@@ -28,7 +28,7 @@ All members are developers.
 | Resource | Link |
 |---|---|
 | Jira backlog | https://ua-tqs-project-g5.atlassian.net/jira/software/projects/SCRUM/boards/1 |
-| API documentation (OpenAPI) | *to add (I3)* |
+| API documentation (Swagger UI) | http://deti-tqs-22.ua.pt/api/docs/ui (UA network or VPN) · locally http://localhost:3000/api/docs/ui · OpenAPI JSON at `/api/docs` |
 | Static analysis (SonarCloud) | https://sonarcloud.io/dashboard?id=workwheels-g5_TQS_PROJECT_G5 |
 | Observability dashboard (Grafana) | http://deti-tqs-22.ua.pt:3001/d/workwheels-slos (UA network or VPN) |
 | Deployed application | http://deti-tqs-22.ua.pt (UA network or VPN) |
