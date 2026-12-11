@@ -17,25 +17,12 @@ export type Trip = {
 /** A hub with free slots, suggested when the destination is full (R7); the distance may be unknown. */
 export type NearbyHub = { id: number; code: string; name: string; freeSlots: number; distanceMetres: number | null }
 
-/** Until trips use the session token (SCRUM-192) the employee is identified by the company email. */
-export const startTrip = (employeeEmail: string, vehicleId: number, checklistConfirmed: boolean) =>
-  api<Trip>('/trips', { method: 'POST', body: { employeeEmail, vehicleId, checklistConfirmed } })
+/** The employee is the one of the session token (SCRUM-192): the request carries no email. */
+export const startTrip = (vehicleId: number, checklistConfirmed: boolean) =>
+  api<Trip>('/trips', { method: 'POST', body: { vehicleId, checklistConfirmed } })
 
 export const endTrip = (tripId: number, hubId: number) =>
   api<Trip>(`/trips/${tripId}/end`, { method: 'POST', body: { hubId } })
 
-export const getTrip = (tripId: number) => api<Trip>(`/trips/${tripId}`)
-
-const ACTIVE_TRIP_KEY = 'workwheels.activeTrip'
-
-/** The active trip is remembered in the tab, so reloading the page does not lose it. */
-export const activeTripStore = {
-  get: (): number | null => {
-    const id = Number(sessionStorage.getItem(ACTIVE_TRIP_KEY))
-    return Number.isInteger(id) && id > 0 ? id : null
-  },
-  set: (tripId: number | null): void => {
-    if (tripId) sessionStorage.setItem(ACTIVE_TRIP_KEY, String(tripId))
-    else sessionStorage.removeItem(ACTIVE_TRIP_KEY)
-  },
-}
+/** The logged-in employee's ACTIVE trip, or null when there is none (the backend answers 204). */
+export const getActiveTrip = async (): Promise<Trip | null> => (await api<Trip | undefined>('/trips/active')) ?? null

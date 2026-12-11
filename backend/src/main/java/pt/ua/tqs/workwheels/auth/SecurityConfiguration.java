@@ -58,9 +58,7 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.PUT, "/api/hubs/**").hasAnyRole(operator, admin)
                         .requestMatchers("/api/operator/**").hasAnyRole(operator, admin)
                         .requestMatchers("/api/admin/**").hasRole(admin)
-                        // public until SCRUM-192 (trips use the logged-in employee); the trip screen (PR #40) sends
-                        // no token yet
-                        .requestMatchers("/api/trips/**").permitAll()
+                        .requestMatchers("/api/trips/**").authenticated()
                         .anyRequest().authenticated());
         return http.build();
     }
