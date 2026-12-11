@@ -1,5 +1,6 @@
 package pt.ua.tqs.workwheels.auth;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
@@ -201,13 +202,29 @@ class SecurityAccessTest {
         call(HttpMethod.GET, "/api/hubs/1", null).andExpect(status().isNotFound());
     }
 
-    @Test
-    void tripsStayPublicUntilTheyUseTheLoggedInEmployee() throws Exception {
-        // The empty body is refused by the controller itself (400/422), not by the security rules (401/403).
-        call(HttpMethod.POST, "/api/trips", null).andExpect(status().isBadRequest());
-        call(HttpMethod.POST, "/api/trips/7/end", null).andExpect(status().is(UNPROCESSABLE));
-        when(trips.get(7L)).thenThrow(new NotFoundException("trip 7 not found"));
-        call(HttpMethod.GET, "/api/trips/7", null).andExpect(status().isNotFound());
+    private static Stream<Arguments> tripEndpoints() {
+        return Stream.of(
+                Arguments.of(HttpMethod.POST, "/api/trips"),
+                Arguments.of(HttpMethod.POST, "/api/trips/7/end"),
+                Arguments.of(HttpMethod.GET, "/api/trips/7"),
+                Arguments.of(HttpMethod.GET, "/api/trips/active"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("tripEndpoints")
+    void tripsAreNotPublicAnymore(HttpMethod method, String path) throws Exception {
+        call(method, path, null)
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.detail").value("authentication required"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("tripEndpoints")
+    void everyRoleIsLetThroughOnTripEndpoints(HttpMethod method, String path) throws Exception {
+        for (Role role : Role.values()) {
+            int status = call(method, path, tokenFor(role)).andReturn().getResponse().getStatus();
+            assertThat(status).as("%s %s as %s", method, path, role).isNotIn(401, 403);
+        }
     }
 
     @Test
