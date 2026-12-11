@@ -1,6 +1,6 @@
 # WorkWheels: manual de qualidade
 
-Testes e Qualidade de Software 2026/27 · Grupo G5 · Versão 1.0 (iteração 4)
+Testes e Qualidade de Software 2026/27 · Grupo G5 · Versão 1.1 (iteração 5)
 
 Marcelo Junior [nº mec.], Anderson Tembe [nº mec.], Felizardo Xavier [nº mec.], João Tomás Ribeiro [nº mec.]
 
@@ -22,16 +22,16 @@ Estado: **Feito** · **Parcial** (em curso, com evidência parcial) · **Por faz
 | PM1 | Gestão tipo Scrum em Jira | E | Parcial | [Board](https://ua-tqs-project-g5.atlassian.net/jira/software/projects/SCRUM/boards/1); sprints de uma semana desde o Sprint 2 (ver 2.2) |
 | PM2 | User stories com pontos e critérios de aceitação | E | Feito | [backlog.csv](../jira/backlog.csv) e [board](https://ua-tqs-project-g5.atlassian.net/jira/software/projects/SCRUM/boards/1) |
 | PM3 | Jira ligado ao Git | E | Parcial | Chave `SCRUM-n` em branches, commits e PRs (ex.: [#20](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/20)); painel *Development* depende da app GitHub for Jira (SCRUM-53) |
-| PM4 | Burndown e velocity | E | Parcial | Sprint 2 fechado e Sprint 4 iniciado no Jira; relatórios a ligar no fim do Sprint 4 |
+| PM4 | Burndown e velocity | E | Parcial | Sprints de uma semana fechados no Jira até ao Sprint 4 (10/12); Sprint 5 (iteração 5) em curso; relatórios de burndown e velocity a juntar no fim do Sprint 5 |
 | PM5 | Cobertura de requisitos no Xray | E | Feito | Job `xray-import` ([#24](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/24)): uma Test Execution por build do `dev`/`main`; os cenários Cucumber ficam ligados à sua story (ver 2.3) |
-| T1 | BDD: cenários Gherkin automatizados com Cucumber | E | Parcial | Runner `AcceptanceIT` e [features/](../../backend/src/test/resources/features/) ([#23](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/23)) |
-| T2 | Testes unitários da lógica de negócio | E | Parcial | [HubServiceTest](../../backend/src/test/java/pt/ua/tqs/workwheels/hub/HubServiceTest.java) |
-| T3 | Testes de integração, separados | E | Parcial | [HubApiIT](../../backend/src/test/java/pt/ua/tqs/workwheels/hub/HubApiIT.java), failsafe no [pom.xml](../../backend/pom.xml) |
-| T4 | Testes end-to-end da UI web | E | Parcial | Playwright em [e2e/](../../e2e/) com workflow próprio [e2e.yml](../../.github/workflows/e2e.yml) (SCRUM-49); o fluxo reservar → viagem entra com a SCRUM-30 e a SCRUM-31 |
+| T1 | BDD: cenários Gherkin automatizados com Cucumber | E | Parcial | Runner `AcceptanceIT` ([#23](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/23)) e [features/](../../backend/src/test/resources/features/): SCRUM-19, SCRUM-26, SCRUM-27 e SCRUM-31 ([#39](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/39)); faltam as stories core ainda por integrar |
+| T2 | Testes unitários da lógica de negócio | E | Feito | Cada regra integrada tem testes com os valores de fronteira, ex.: [HubTest](../../backend/src/test/java/pt/ua/tqs/workwheels/hub/HubTest.java) ([#37](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/37)), [TripServiceTest](../../backend/src/test/java/pt/ua/tqs/workwheels/trip/TripServiceTest.java) e [OperatingHoursTest](../../backend/src/test/java/pt/ua/tqs/workwheels/trip/OperatingHoursTest.java) ([#39](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/39)) |
+| T3 | Testes de integração, separados | E | Feito | Classes `*IT` com failsafe no [pom.xml](../../backend/pom.xml): [HubApiIT](../../backend/src/test/java/pt/ua/tqs/workwheels/hub/HubApiIT.java), [VehicleApiIT](../../backend/src/test/java/pt/ua/tqs/workwheels/vehicle/VehicleApiIT.java), [MqttTelemetryIT](../../backend/src/test/java/pt/ua/tqs/workwheels/telemetry/MqttTelemetryIT.java), [TripApiIT](../../backend/src/test/java/pt/ua/tqs/workwheels/trip/TripApiIT.java) |
+| T4 | Testes end-to-end da UI web | E | Parcial | Playwright em [e2e/](../../e2e/) contra a stack completa, com workflow próprio [e2e.yml](../../.github/workflows/e2e.yml) ([#35](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/35), SCRUM-49); passa a Feito quando o fluxo reservar → viajar, hoje em `fixme`, correr (depois da SCRUM-29 e da SCRUM-30) |
 | T5 | SLOs verificados por teste de carga k6 | E | Parcial | SLOs na [Especificação do Produto](../product-specification/product-specification.md); k6 na SCRUM-48 |
-| T6 | Test-driven development | V | Por fazer | Commits *test first* a acumular nas stories de regras de negócio (ver 5.2) |
+| T6 | Test-driven development | V | Feito | Commits *test first* antes do código nas regras de negócio: SCRUM-26 ([#37](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/37)) e SCRUM-31 ([#39](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/39)) (ver 5.2) |
 | T7 | Pairwise testing | V | Não adotado | |
-| T8 | Verificações automáticas de acessibilidade | V | Feito | axe (WCAG 2.1 AA) nas páginas principais, em modo claro e escuro, em [accessibility.spec.ts](../../e2e/tests/accessibility.spec.ts) (SCRUM-59); encontrou contraste insuficiente no modo escuro, corrigido no mesmo PR |
+| T8 | Verificações automáticas de acessibilidade | V | Feito | axe (WCAG 2.1 A e AA) em todas as páginas, nos temas claro e escuro, e teste do *skip link* por teclado ([accessibility.spec.ts](../../e2e/tests/accessibility.spec.ts), [#36](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/36), [#45](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/45), SCRUM-59); encontrou contraste insuficiente no modo escuro, corrigido no mesmo PR |
 | T9 | Teste de contrato do feed GBFS | V | Não adotado | A concretização não publica feed GBFS |
 | T10 | Outros testes não funcionais | V | Não adotado | |
 | Q1 | Análise estática e dashboard de cobertura | E | Feito | [SonarCloud](https://sonarcloud.io/dashboard?id=workwheels-g5_TQS_PROJECT_G5), JaCoCo no [pom.xml](../../backend/pom.xml) |
@@ -48,7 +48,7 @@ Estado: **Feito** · **Parcial** (em curso, com evidência parcial) · **Por faz
 | D6 | Observabilidade com alertas sobre SLOs | V | Parcial | Prometheus e Grafana no [docker-compose.yml](../../docker-compose.yml); painel e um alerta por SLO em [infra/](../../infra/) (SCRUM-61). Painéis ainda vazios até existirem os endpoints: SLO1 (`GET /api/hubs/{id}/vehicles`, SCRUM-29), SLO2 (reservas, SCRUM-30) e SLO4 (timer `workwheels.telemetry.lag`, depois do #26) |
 | AI1 | Política de IA e declaração de uso | E | Parcial | §6.1 e §6.2; declaração final na iteração 5 |
 | AI2 | Instruções versionadas para agentes | E | Feito | [AGENTS.md](../../AGENTS.md) |
-| AI3 | Revisão de código assistida por IA | E | Parcial | Revisões assistidas registadas em [#22](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/22), [#21](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/21), [#23](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/23); processo em [#28](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/28) (SCRUM-47) |
+| AI3 | Revisão de código assistida por IA | E | Feito | Processo em [#28](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/28) (SCRUM-47); tabela *AI review* preenchida nos PRs, ex.: [#37](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/37), [#39](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/39)–[#42](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/42) |
 | AI4 | Geração a partir da especificação (≥ 2 stories) | E | Por fazer | Nenhuma story gerada já integrada; previstas SCRUM-27 e SCRUM-29 (ver 6.4) |
 | AI5 | Análise crítica do contributo da IA | E | Por fazer | SCRUM-56 (iteração 5) |
 | AI6 | Coordenação de vários agentes | V | Não adotado | |
@@ -91,7 +91,7 @@ O guia completo está em [CONTRIBUTING.md](../../CONTRIBUTING.md), alinhado com 
 - **Java:** estilo próximo do [Google Java Style](https://google.github.io/styleguide/javaguide.html), indentação de 4 espaços, 120 colunas; pacotes organizados por funcionalidade (`hub`, `vehicle`, `telemetry`, …); injeção por construtor; DTOs como records; nenhum controlador devolve entidades.
 - **Arquitetura:** a lógica de negócio depende de portas (`TelemetryPort`, `PaymentPort`), nunca de classes MQTT ou Stripe.
 - **REST:** substantivos no plural, JSON, códigos corretos (201, 404, 409 em conflito de regra de negócio, 422 em validação).
-- **Base de dados:** alterações só por uma nova migração Flyway, com o número seguinte e sem saltos; nunca se edita uma migração aplicada.
+- **Base de dados:** alterações só por uma nova migração Flyway, com o número seguinte e sem saltos; nunca se edita uma migração aplicada. Exceção conhecida: não há `V5`. Estava reservada para a SCRUM-35, mas a `V6` (funcionários, SCRUM-24) entrou antes; não se preenche o buraco depois, porque o Flyway recusa uma migração com número abaixo da última aplicada.
 - **TypeScript/React:** configuração ESLint do projeto, componentes funcionais e hooks, sem `any`.
 
 ### 3.2 Prática de revisão de código
@@ -164,6 +164,7 @@ Uma story está pronta quando:
 - **Job Dependency scan:** SBOM do backend e OSV-Scanner sobre backend e frontend.
 - **Job Xray:** importa os resultados para o Xray nos pushes para `dev` e `main` (ver 2.3).
 - **Job Image scan:** constrói as imagens Docker do backend, frontend e simulador e analisa-as com o Trivy (ver 3.4).
+- **Workflow E2E** ([e2e.yml](../../.github/workflows/e2e.yml)), separado do CI para não atrasar cada build: levanta a stack com `docker compose` e corre o Playwright. Corre todas as noites a partir do `main`, à mão (*Run workflow*) e em cada PR que altere os testes E2E, seja qual for o branch de base. Guarda o relatório HTML e o `junit.xml` como artefactos.
 - **Falhas:** o GitHub notifica por e-mail quem fez o push quando o workflow falha; o estado aparece no PR e no badge do [README](../../README.md).
 
 **Entrega contínua**
@@ -192,7 +193,7 @@ Não usado: as imagens são construídas na própria VM a partir do `main`.
 | Unitários | JUnit 5, Mockito, AssertJ | Cada push (surefire) | `./mvnw test` |
 | Integração | Spring Boot Test, Testcontainers | Cada push (failsafe) | `./mvnw verify` |
 | Aceitação (BDD) | Cucumber + MockMvc | Cada push (failsafe) | `./mvnw verify` |
-| E2E | Playwright | Workflow próprio: nightly no `main`, manual e nos PRs que mudam `e2e/` | Relatório HTML como artefacto do workflow |
+| E2E e acessibilidade | Playwright + axe | Workflow próprio: nightly no `main`, manual e nos PRs que mudam `e2e/` | `cd e2e && npx playwright test` com a stack a correr (`BASE_URL` para outra máquina); relatório HTML e `junit.xml` como artefactos |
 | Carga | k6 com thresholds dos SLOs | Antes de cada release, contra a VM | a definir na SCRUM-48 |
 
 - Os testes unitários, de integração e de aceitação correm em cada push e fazem parte do job *Backend*, que é obrigatório para o merge: um teste a falhar bloqueia o PR.
@@ -209,19 +210,20 @@ Não usado: as imagens são construídas na própria VM a partir do `main`.
   - Pagamentos: gateway simulado por trás do `PaymentPort`.
 - **Frontend:** testes de componentes com Vitest e Testing Library (`*.test.ts(x)` em `frontend/src`), com a API simulada; correm no job *Frontend* do CI (`npm test`). Testam o que o utilizador vê (texto, papéis ARIA), não a implementação.
 - **TDD:** nas regras críticas, o commit com os testes vem antes do commit com o código (*test first*), para ficar visível no histórico.
+- **Regras que dependem da hora** (ex.: horário de funcionamento R2) recebem um `Clock` injetado; nos testes é substituído por um relógio ajustável (`MutableClock`), por isso o resultado não depende da hora a que o CI corre.
 
 ### 5.3 Testes de aceitação
 
 - **Que stories:** todas as stories core com critérios de aceitação em Gherkin.
 - **Quem e quando:** o Product Owner escreve os cenários no Jira quando a story entra no sprint; o programador copia-os para `backend/src/test/resources/features/<story>.feature`, com a tag `@SCRUM-n`, sem alterar o texto.
 - **Automação:** Cucumber com o runner `AcceptanceIT`; os passos ficam em classes `*Steps` do pacote `acceptance` e usam a API REST (MockMvc), não os repositórios. Cenários de stories ainda não implementadas têm a tag `@wip` e não correm.
-- **UI web:** os fluxos core da UI são testados com Playwright, sem Cucumber (SCRUM-49).
+- **UI web:** os fluxos core da UI são testados com Playwright, sem Cucumber (SCRUM-49), em [e2e/tests](../../e2e/tests/). Um teste de um fluxo que ainda depende de stories por integrar fica em `test.fixme`, com a story indicada, em vez de passar por uma razão errada (ex.: reservar → viajar, até à SCRUM-29 e à SCRUM-30).
 - **Xray:** ver 2.3.
 
 ### 5.4 Testes não funcionais
 
 - **Desempenho:** k6 no fluxo crítico "ver disponibilidade → reservar → iniciar viagem", com thresholds iguais aos SLOs da [Especificação do Produto](../product-specification/product-specification.md) (latência p95 e taxa de erros); o teste falha se um threshold falhar (SCRUM-48). Os resultados ficam ligados neste manual.
-- **Acessibilidade:** axe nas páginas principais, dentro do workflow E2E (SCRUM-59).
+- **Acessibilidade:** axe com as regras WCAG 2.1 A e AA em todas as páginas (hubs, login, login com erro, viagem e página não encontrada), nos temas claro e escuro, mais um teste de navegação por teclado do *skip link*; corre no workflow E2E (SCRUM-59, [accessibility.spec.ts](../../e2e/tests/accessibility.spec.ts)).
 
 ### 5.5 Outras técnicas de teste
 
@@ -255,6 +257,8 @@ Registo atualizado a cada iteração a partir da secção *AI use* dos PRs; fech
 | Claude Code (Anthropic) | Walking skeleton, pipeline de CI, documentação, Cucumber, importação para o Xray, fluxo de branches, adaptador MQTT ([#1](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/1), [#16](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/16), [#21](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/21)–[#26](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/26)) | Leitura do diff pelo autor, `./mvnw verify` local, CI e revisão de outro elemento |
 | Claude (Anthropic) | Configuração do SonarCloud ([#20](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/20)); revisões assistidas de PRs ([#21](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/21)–[#26](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/26)) | Resultado do quality gate; cada achado decidido pelo revisor humano |
 | Claude (Anthropic) | Redação da Especificação do Produto | Revisão pelo Product Owner e pela equipa |
+| Claude Code (Anthropic) | Base do frontend, E2E com Playwright, acessibilidade com axe, viagens (backend e frontend), correção da importação para o Xray ([#34](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/34)–[#36](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/36), [#39](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/39)–[#42](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/42), [#45](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/45)); revisões assistidas de PRs de colegas ([#37](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/37), [#38](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/38)) | Leitura do diff pelo autor, `./mvnw verify` e testes do frontend locais, CI (incluindo o E2E), revisão de outro elemento; a importação para o Xray foi confirmada no Jira |
+| Claude (Anthropic) | Trivy no CI ([#30](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/30)), Prometheus e Grafana com alertas dos SLOs ([#32](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/32)), registar e editar hubs com TDD ([#37](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/37), SCRUM-26) | `./mvnw verify` local, CI e revisão de outro elemento |
 
 ### 6.3 Instruções e coordenação de agentes
 
