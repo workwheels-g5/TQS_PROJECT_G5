@@ -89,9 +89,8 @@ jobs:
             "$XRAY_API/authenticate" | tr -d '"')
           echo "::add-mask::$token"
           jq -n --arg summary "E2E Playwright · ${GITHUB_REF_NAME} · ${GITHUB_SHA::7} · $(TZ=Europe/Lisbon date +'%d/%m %H:%M')" \
-            --arg rev "$GITHUB_SHA" \
             '{fields: {project: {key: "SCRUM"}, summary: $summary, issuetype: {name: "Test Execution"}},
-              xrayFields: {testPlanKey: "SCRUM-312", revision: $rev}}' > xray-info.json
+              xrayFields: {testPlanKey: "SCRUM-312"}}' > xray-info.json
           curl --silent --show-error --fail-with-body -H "Authorization: Bearer $token" -X POST \
             -F "results=@e2e/test-results/junit.xml" -F "info=@xray-info.json" \
             "$XRAY_API/import/execution/junit/multipart"

@@ -7,6 +7,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -14,7 +16,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 import pt.ua.tqs.workwheels.TestcontainersConfiguration;
 
-/** The OpenAPI document is served under /api, so the frontend proxy and the VM expose it (SCRUM-261). */
+/** The OpenAPI document is served under /api, so the frontend proxy and the VM expose it (SCRUM-311). */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Import(TestcontainersConfiguration.class)
@@ -51,6 +53,25 @@ class OpenApiDocsIT {
         mvc.perform(get("/api/docs"))
                 .andExpect(jsonPath("$.paths['/api/trips/{id}/end'].post.summary").value("End a trip at a hub"))
                 .andExpect(jsonPath("$.paths['/api/trips/{id}/end'].post.responses", hasKey("409")));
+    }
+
+    @Test
+    void theBearerSchemeIsDeclaredForTheAuthorizeButton() throws Exception {
+        mvc.perform(get("/api/docs"))
+                .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.type").value("http"))
+                .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer"))
+                .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.bearerFormat").value("JWT"));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"/api/hubs, post", "/api/hubs/{id}, put", "/api/vehicles, post",
+            "/api/admin/employees/{id}/role, patch"})
+    void protectedOperationsDocumentTheTokenAndTheRefusals(String path, String method) throws Exception {
+        String operation = "$.paths['" + path + "']." + method;
+        mvc.perform(get("/api/docs"))
+                .andExpect(jsonPath(operation + ".security[0]", hasKey("bearerAuth")))
+                .andExpect(jsonPath(operation + ".responses", hasKey("401")))
+                .andExpect(jsonPath(operation + ".responses", hasKey("403")));
     }
 
     @Test
