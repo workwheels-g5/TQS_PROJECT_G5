@@ -215,9 +215,9 @@ jobs:
           pr=$(grep -oE '#[0-9]+' <<< "$subject" | tail -1 || true)
           story=$(grep -oE 'SCRUM-[0-9]+' <<< "$subject" | head -1 || true)
           summary="CI ${GITHUB_REF_NAME} · ${GITHUB_SHA::7} · $(echo $pr $story) · $(TZ=Europe/Lisbon date +'%d/%m %H:%M')"
-          jq -n --arg summary "$summary" --arg project "$JIRA_PROJECT" --arg plan "$XRAY_TEST_PLAN" --arg rev "$GITHUB_SHA" \
+          jq -n --arg summary "$summary" --arg project "$JIRA_PROJECT" --arg plan "$XRAY_TEST_PLAN" \
             '{fields: {project: {key: $project}, summary: $summary, issuetype: {name: "Test Execution"}},
-              xrayFields: {testPlanKey: $plan, revision: $rev}}' > xray-info.json
+              xrayFields: {testPlanKey: $plan}}' > xray-info.json
           curl --silent --show-error --fail-with-body -H "Authorization: Bearer $XRAY_TOKEN" -X POST \
             -F "results=@junit.xml" -F "info=@xray-info.json" \
             "$XRAY_API/import/execution/junit/multipart"
