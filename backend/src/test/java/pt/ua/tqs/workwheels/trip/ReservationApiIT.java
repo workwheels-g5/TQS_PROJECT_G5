@@ -27,8 +27,8 @@ import pt.ua.tqs.workwheels.MutableClock;
 import pt.ua.tqs.workwheels.TestClockConfiguration;
 import pt.ua.tqs.workwheels.TestcontainersConfiguration;
 
-/** Full stack on PostgreSQL. The expiry job only runs when a test calls it, so its schedule cannot interfere. */
-@SpringBootTest(properties = "workwheels.reservations.expiry-check=PT24H")
+/** Full stack on PostgreSQL. The expiry job only runs when a test calls it, see config/application.properties. */
+@SpringBootTest
 @AutoConfigureMockMvc
 @Import({TestcontainersConfiguration.class, TestClockConfiguration.class})
 class ReservationApiIT {
