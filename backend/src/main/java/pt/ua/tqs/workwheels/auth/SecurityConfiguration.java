@@ -63,6 +63,8 @@ public class SecurityConfiguration {
                         // public until SCRUM-192 (trips use the logged-in employee); the trip screen (PR #40) sends
                         // no token yet
                         .requestMatchers("/api/trips/**").permitAll()
+                        // same for reservations (SCRUM-30): the email still comes in the body until SCRUM-192
+                        .requestMatchers("/api/reservations/**").permitAll()
                         .anyRequest().authenticated());
         return http.build();
     }

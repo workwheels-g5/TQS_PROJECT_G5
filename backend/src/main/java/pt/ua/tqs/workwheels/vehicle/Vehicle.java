@@ -152,14 +152,31 @@ public class Vehicle {
 
     /** Starts a ride (R5): the scooter must be AVAILABLE with at least 20 % battery; it leaves its hub. */
     public void startRide() {
+        requireBookable();
+        this.status = VehicleStatus.IN_USE;
+        this.hub = null;
+    }
+
+    /** Holds the scooter for an employee (R5); it stays at its hub. */
+    public void reserve() {
+        requireBookable();
+        this.status = VehicleStatus.RESERVED;
+    }
+
+    /** The reservation ended (R6, or the trip is starting). A scooter sent to maintenance meanwhile stays there. */
+    public void releaseReservation() {
+        if (status == VehicleStatus.RESERVED) {
+            this.status = VehicleStatus.AVAILABLE;
+        }
+    }
+
+    private void requireBookable() {
         if (status != VehicleStatus.AVAILABLE) {
             throw new BusinessRuleException("scooter not available");
         }
         if (batteryLevel < MIN_BATTERY_TO_BOOK) {
             throw new BusinessRuleException("battery below 20 %");
         }
-        this.status = VehicleStatus.IN_USE;
-        this.hub = null;
     }
 
     /** Ends the ride: the scooter is docked, AVAILABLE, at the destination (which must have a free slot). */

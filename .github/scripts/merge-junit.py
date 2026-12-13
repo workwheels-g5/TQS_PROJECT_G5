@@ -36,6 +36,7 @@ STORY_RULES = [
     (r"^(MqttTelemetry(AdapterTest|IT)|TelemetryServiceTest|Trip(ApiIT|ServiceTest))#.*(?i:fault|critical|maintenance|ticket)",
      ["SCRUM-35"]),
     (r"^(Trip\w*|OperatingHoursTest)#", ["SCRUM-31"]),
+    (r"^Reservation\w*(Test|IT)#", ["SCRUM-30"]),
 ]
 STORY_RULES = [(re.compile(pattern), keys) for pattern, keys in STORY_RULES]
 
