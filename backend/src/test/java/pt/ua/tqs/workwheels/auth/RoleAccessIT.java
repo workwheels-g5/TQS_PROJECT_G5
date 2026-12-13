@@ -78,6 +78,14 @@ class RoleAccessIT {
     }
 
     @Test
+    void theDocumentationIsPublicButReadOnly() throws Exception {
+        mvc.perform(get("/api/docs")).andExpect(status().isOk());
+        mvc.perform(get("/api/docs/swagger-ui/index.html")).andExpect(status().isOk());
+        mvc.perform(post("/api/docs")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/docs/swagger-ui/index.html")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void anEmployeeIsRefusedUntilAnAdminMakesThemAnOperator() throws Exception {
         long anaId = register(ANA);
         String employeeToken = login(ANA);

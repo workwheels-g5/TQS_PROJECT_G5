@@ -54,6 +54,8 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.GET, "/api/hubs/**").permitAll()
                         .requestMatchers("/actuator/health/**", "/actuator/info", "/actuator/prometheus", "/error")
                                 .permitAll()
+                        // API documentation (OpenAPI JSON and Swagger UI, #52): public, read-only
+                        .requestMatchers(HttpMethod.GET, "/api/docs", "/api/docs/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/hubs", "/api/vehicles").hasAnyRole(operator, admin)
                         .requestMatchers(HttpMethod.PUT, "/api/hubs/**").hasAnyRole(operator, admin)
                         .requestMatchers("/api/operator/**").hasAnyRole(operator, admin)
