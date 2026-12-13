@@ -24,6 +24,7 @@ public class DatabaseHooks {
     @Before(order = 10)
     public void emptyTheFleet() {
 
+        jdbc.execute("DELETE FROM reservation");
         jdbc.execute("DELETE FROM trip");
         jdbc.execute("DELETE FROM maintenance_ticket");
         jdbc.execute("DELETE FROM vehicle");
@@ -32,6 +33,7 @@ public class DatabaseHooks {
     @Before(order = 20)
     public void emptyEmployees() {
         jdbc.execute("DELETE FROM employee");
+        jdbc.update("DELETE FROM department_quota WHERE department <> 'Logística'");
     }
 
     @Before(order = 100)

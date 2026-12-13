@@ -11,6 +11,8 @@ final class OperatingHours {
     static final LocalTime OPENS = LocalTime.of(7, 0);
     static final LocalTime CLOSES = LocalTime.of(20, 0);
 
+    static final String CLOSED_REASON = "outside operating hours (07:00-20:00)";
+
     private OperatingHours() {
     }
 

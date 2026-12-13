@@ -62,6 +62,7 @@ class MqttTelemetryIT {
 
         jdbc.execute("DELETE FROM trip");
         jdbc.execute("DELETE FROM maintenance_ticket");
+        jdbc.execute("DELETE FROM reservation");
         jdbc.execute("DELETE FROM vehicle");
         jdbc.update("INSERT INTO vehicle (code, hub_id, status, battery_level) "
                 + "SELECT 'SC-001', id, 'AVAILABLE', 100 FROM hub WHERE code = 'WH-A'");
