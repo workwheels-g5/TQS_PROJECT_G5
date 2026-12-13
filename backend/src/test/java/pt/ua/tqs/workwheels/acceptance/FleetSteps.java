@@ -20,11 +20,13 @@ public class FleetSteps {
     private final MockMvc mvc;
     private final JdbcTemplate jdbc;
     private final ScenarioState state;
+    private final TestAccounts accounts;
 
-    public FleetSteps(MockMvc mvc, JdbcTemplate jdbc, ScenarioState state) {
+    public FleetSteps(MockMvc mvc, JdbcTemplate jdbc, ScenarioState state, TestAccounts accounts) {
         this.mvc = mvc;
         this.jdbc = jdbc;
         this.state = state;
+        this.accounts = accounts;
     }
 
     @Given("hub {string} with capacity {int} and {int} scooters")
@@ -63,6 +65,7 @@ public class FleetSteps {
 
     private void register(String code) throws Exception {
         state.lastResponse = mvc.perform(post("/api/vehicles")
+                        .header("Authorization", accounts.authorization(state))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"code\": \"%s\", \"hubId\": %d}".formatted(code, state.hubId)))
                 .andReturn();

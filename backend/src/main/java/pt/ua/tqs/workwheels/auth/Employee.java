@@ -70,4 +70,8 @@ public class Employee {
     public Role getRole() {
         return role;
     }
+
+    public void changeRole(Role newRole) {
+        this.role = newRole;
+    }
 }

@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static pt.ua.tqs.workwheels.AccessTestSupport.operator;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -44,7 +45,7 @@ class HubApiIT {
 
     @Test
     void registeredHubCanBeReadBack() throws Exception {
-        String location = mvc.perform(post("/api/hubs").contentType(MediaType.APPLICATION_JSON)
+        String location = mvc.perform(post("/api/hubs").with(operator()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"code\":\"LAB\",\"name\":\"Laboratório\",\"capacity\":6}"))
                 .andExpect(status().isCreated())
                 .andExpect(header().exists("Location"))
@@ -58,7 +59,7 @@ class HubApiIT {
 
     @Test
     void codeOfASeededHubCannotBeReused() throws Exception {
-        mvc.perform(post("/api/hubs").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/hubs").with(operator()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"code\":\"GATE\",\"name\":\"Portaria 2\",\"capacity\":4}"))
                 .andExpect(status().isConflict());
     }
@@ -71,10 +72,10 @@ class HubApiIT {
                     "SC-IT-" + i, hubId);
         }
 
-        mvc.perform(put("/api/hubs/" + hubId).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(put("/api/hubs/" + hubId).with(operator()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Armazém A\",\"capacity\":2}"))
                 .andExpect(status().isConflict());
-        mvc.perform(put("/api/hubs/" + hubId).contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(put("/api/hubs/" + hubId).with(operator()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"name\":\"Armazém A\",\"capacity\":3}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.capacity").value(3));

@@ -1,7 +1,9 @@
 package pt.ua.tqs.workwheels.common;
 
+import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;
 import io.swagger.v3.oas.models.info.Info;
+import io.swagger.v3.oas.models.security.SecurityScheme;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -9,9 +11,17 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class OpenApiConfiguration {
 
+    /** Name the protected operations refer to in {@code @SecurityRequirement}. */
+    public static final String BEARER_AUTH = "bearerAuth";
+
     @Bean
     OpenAPI workWheelsApi() {
-        return new OpenAPI().info(new Info()
+        SecurityScheme bearer = new SecurityScheme()
+                .type(SecurityScheme.Type.HTTP)
+                .scheme("bearer")
+                .bearerFormat("JWT")
+                .description("Token returned by POST /api/auth/login");
+        return new OpenAPI().components(new Components().addSecuritySchemes(BEARER_AUTH, bearer)).info(new Info()
                 .title("WorkWheels API")
                 .version("v1")
                 .description("""
