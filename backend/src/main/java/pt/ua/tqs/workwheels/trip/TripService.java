@@ -8,6 +8,7 @@ import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import pt.ua.tqs.workwheels.auth.EmployeeDirectory;
 import pt.ua.tqs.workwheels.auth.Role;
 import pt.ua.tqs.workwheels.common.BusinessRuleException;
 import pt.ua.tqs.workwheels.common.ForbiddenException;
@@ -31,20 +32,26 @@ public class TripService {
     private final HubService hubService;
     private final Clock clock;
     private final MaintenanceService maintenanceService;
+    private final ReservationService reservations;
+    private final EmployeeDirectory employees;
 
     public TripService(TripRepository trips, VehicleRepository vehicles, HubRepository hubs, HubService hubService,
-            Clock clock, MaintenanceService maintenanceService) {
+            Clock clock, MaintenanceService maintenanceService, ReservationService reservations,
+            EmployeeDirectory employees) {
         this.trips = trips;
         this.vehicles = vehicles;
         this.hubs = hubs;
         this.hubService = hubService;
         this.clock = clock;
         this.maintenanceService = maintenanceService;
+        this.reservations = reservations;
+        this.employees = employees;
     }
 
     /**
-     * Starts a trip of the employee of the token, without reservation: checklist confirmed (R11), inside the operating hours (R2), no other
-     * active trip for the employee (R8), and a scooter that is AVAILABLE with at least 20 % battery (R5).
+     * Starts a trip of the employee of the token, on the scooter they reserved or without reservation: checklist
+     * confirmed (R11), inside the operating hours (R2), no other active trip or reservation for the employee (R8),
+     * a scooter that is free for them with at least 20 % battery (R5), and a department below its quota (R3).
      */
     @Transactional
     public TripDto start(String employeeEmail, StartTripRequest request) {
@@ -53,16 +60,18 @@ public class TripService {
         }
         var now = clock.instant();
         if (!OperatingHours.isOpenAt(now)) {
-            throw new BusinessRuleException("outside operating hours (07:00-20:00)");
+            throw new BusinessRuleException(OperatingHours.CLOSED_REASON);
         }
 
+        String employee = normalise(employeeEmail);
+        Optional<String> department = employees.lockAndGetDepartment(employee);
         // The scooter row stays locked until commit, so two employees cannot both take it.
         Vehicle vehicle = vehicles.findWithLockById(request.vehicleId())
                 .orElseThrow(() -> new NotFoundException("scooter not found"));
-        String employee = normalise(employeeEmail);
         if (trips.existsByEmployeeEmailAndStatus(employee, TripStatus.ACTIVE)) {
             throw new BusinessRuleException("employee already has an active trip");
         }
+        reservations.claimForTrip(vehicle, employee, department, now);
         Hub startHub = vehicle.getHub();
         vehicle.startRide();
         return TripDto.from(trips.save(Trip.start(vehicle, employee, startHub, now)));

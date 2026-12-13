@@ -32,6 +32,8 @@ import pt.ua.tqs.workwheels.WebSecurityTest;
 import pt.ua.tqs.workwheels.common.NotFoundException;
 import pt.ua.tqs.workwheels.hub.HubController;
 import pt.ua.tqs.workwheels.hub.HubService;
+import pt.ua.tqs.workwheels.trip.ReservationController;
+import pt.ua.tqs.workwheels.trip.ReservationService;
 import pt.ua.tqs.workwheels.trip.TripController;
 import pt.ua.tqs.workwheels.trip.TripService;
 import pt.ua.tqs.workwheels.vehicle.VehicleController;
@@ -41,8 +43,8 @@ import pt.ua.tqs.workwheels.vehicle.VehicleService;
  * Who may call what (SCRUM-25). The tokens are real: issued by TokenService and checked by the HS256 decoder.
  * Allowed callers send an empty body, so they are stopped by validation (422) after the security check.
  */
-@WebMvcTest({HubController.class, VehicleController.class, TripController.class, AuthController.class,
-        AdminEmployeeController.class})
+@WebMvcTest({HubController.class, VehicleController.class, TripController.class, ReservationController.class,
+        AuthController.class, AdminEmployeeController.class})
 @WebSecurityTest
 class SecurityAccessTest {
 
@@ -66,6 +68,9 @@ class SecurityAccessTest {
 
     @MockitoBean
     private TripService trips;
+
+    @MockitoBean
+    private ReservationService reservations;
 
     @MockitoBean
     private AuthService auth;
@@ -225,6 +230,13 @@ class SecurityAccessTest {
             int status = call(method, path, tokenFor(role)).andReturn().getResponse().getStatus();
             assertThat(status).as("%s %s as %s", method, path, role).isNotIn(401, 403);
         }
+    }
+
+    @Test
+    void reservationsStayPublicUntilTheyUseTheLoggedInEmployee() throws Exception {
+        call(HttpMethod.POST, "/api/reservations", null).andExpect(status().is(UNPROCESSABLE));
+        when(reservations.get(5L)).thenThrow(new NotFoundException("reservation 5 not found"));
+        call(HttpMethod.GET, "/api/reservations/5", null).andExpect(status().isNotFound());
     }
 
     @Test

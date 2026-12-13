@@ -61,6 +61,8 @@ public class SecurityConfiguration {
                         .requestMatchers("/api/operator/**").hasAnyRole(operator, admin)
                         .requestMatchers("/api/admin/**").hasRole(admin)
                         .requestMatchers("/api/trips/**").authenticated()
+                        // same for reservations (SCRUM-30): the email still comes in the body until SCRUM-192
+                        .requestMatchers("/api/reservations/**").permitAll()
                         .anyRequest().authenticated());
         return http.build();
     }

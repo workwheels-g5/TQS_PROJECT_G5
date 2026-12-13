@@ -44,6 +44,8 @@ class OpenApiDocsIT {
                 .andExpect(jsonPath("$.paths", hasKey("/api/trips/{id}")))
                 .andExpect(jsonPath("$.paths", hasKey("/api/trips/{id}/end")))
                 .andExpect(jsonPath("$.paths", hasKey("/api/trips/active")))
+                .andExpect(jsonPath("$.paths", hasKey("/api/reservations")))
+                .andExpect(jsonPath("$.paths", hasKey("/api/reservations/{id}")))
                 .andExpect(jsonPath("$.paths", hasKey("/api/auth/register")))
                 .andExpect(jsonPath("$.paths", hasKey("/api/auth/login")));
     }

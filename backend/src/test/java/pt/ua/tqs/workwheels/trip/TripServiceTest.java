@@ -14,6 +14,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import static org.mockito.ArgumentMatchers.any;
 import org.mockito.Mock;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -22,9 +23,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import pt.ua.tqs.workwheels.MutableClock;
+import pt.ua.tqs.workwheels.auth.EmployeeDirectory;
 import pt.ua.tqs.workwheels.auth.Role;
-import pt.ua.tqs.workwheels.common.ForbiddenException;
 import pt.ua.tqs.workwheels.common.BusinessRuleException;
+import pt.ua.tqs.workwheels.common.ForbiddenException;
 import pt.ua.tqs.workwheels.common.NotFoundException;
 import pt.ua.tqs.workwheels.hub.Hub;
 import pt.ua.tqs.workwheels.hub.HubRepository;
@@ -56,6 +58,12 @@ class TripServiceTest {
     @Mock
     private MaintenanceService maintenanceService;
 
+    @Mock
+    private ReservationService reservations;
+
+    @Mock
+    private EmployeeDirectory employees;
+
     private final MutableClock clock = new MutableClock();
 
     private TripService service;
@@ -69,7 +77,7 @@ class TripServiceTest {
         ReflectionTestUtils.setField(scooter, "id", 1L);
 
         service = new TripService(
-                trips, vehicles, hubs, hubService, clock, maintenanceService);
+                trips, vehicles, hubs, hubService, clock, maintenanceService, reservations, employees);
     }
 
 
@@ -126,6 +134,21 @@ class TripServiceTest {
         assertThatThrownBy(() -> service.start(ANA, new StartTripRequest(1L, true)))
                 .isInstanceOf(BusinessRuleException.class)
                 .hasMessage("employee already has an active trip");
+
+        assertThat(scooter.getStatus()).isEqualTo(VehicleStatus.AVAILABLE);
+        verify(trips, never()).save(any());
+    }
+
+    @Test
+    void aTripRefusedByTheReservationRulesIsNotSaved() {
+        when(employees.lockAndGetDepartment(ANA)).thenReturn(Optional.of("Logística"));
+        when(vehicles.findWithLockById(1L)).thenReturn(Optional.of(scooter));
+        doThrow(new BusinessRuleException("department quota")).when(reservations)
+                .claimForTrip(scooter, ANA, Optional.of("Logística"), MutableClock.DEFAULT_NOW);
+
+        assertThatThrownBy(() -> service.start(ANA, new StartTripRequest(1L, true)))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessage("department quota");
 
         assertThat(scooter.getStatus()).isEqualTo(VehicleStatus.AVAILABLE);
         verify(trips, never()).save(any());
