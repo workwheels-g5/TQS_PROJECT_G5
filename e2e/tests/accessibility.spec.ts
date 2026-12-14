@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { story } from './story'
 
 /** T8 / SCRUM-59: no WCAG 2.1 level A or AA violations that axe can detect on the main pages. */
 const WCAG_21_AA = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
@@ -12,7 +13,7 @@ async function violations(page: Page) {
 
 // Both colour schemes: the UI follows the system theme (color-scheme: light dark).
 for (const colorScheme of ['light', 'dark'] as const) {
-  test.describe(`accessibility (axe, WCAG 2.1 AA, ${colorScheme})`, () => {
+  test.describe(`accessibility (axe, WCAG 2.1 AA, ${colorScheme})`, story('SCRUM-59'), () => {
     test.use({ colorScheme })
 
     test('hubs page', async ({ page }) => {
@@ -53,7 +54,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
   })
 }
 
-test('the skip link is the first thing the keyboard reaches and jumps to the content', async ({ page }) => {
+test('the skip link is the first thing the keyboard reaches and jumps to the content', story('SCRUM-59'), async ({ page }) => {
   await page.goto('/')
 
   await page.keyboard.press('Tab')

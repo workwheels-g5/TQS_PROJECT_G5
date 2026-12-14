@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test'
+import { story } from './story'
 
 test.describe('hubs', () => {
-  test('an employee sees the five campus hubs with their capacity', async ({ page }) => {
+  test('an employee sees the five campus hubs with their capacity', story('SCRUM-19'), async ({ page }) => {
     await page.goto('/')
 
     await expect(page.getByRole('heading', { name: 'Hubs' })).toBeVisible()
@@ -11,7 +12,7 @@ test.describe('hubs', () => {
     await expect(rows.first()).toContainText('8')
   })
 
-  test('an unknown address shows the not-found page with a way back', async ({ page }) => {
+  test('an unknown address shows the not-found page with a way back', story('SCRUM-51'), async ({ page }) => {
     await page.goto('/nao-existe')
 
     await expect(page.getByRole('heading', { name: 'Página não encontrada' })).toBeVisible()
