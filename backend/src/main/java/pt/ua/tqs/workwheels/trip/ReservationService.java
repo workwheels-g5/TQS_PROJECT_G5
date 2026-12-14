@@ -9,7 +9,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import pt.ua.tqs.workwheels.auth.EmployeeDirectory;
+import pt.ua.tqs.workwheels.auth.Role;
 import pt.ua.tqs.workwheels.common.BusinessRuleException;
+import pt.ua.tqs.workwheels.common.ForbiddenException;
 import pt.ua.tqs.workwheels.common.NotFoundException;
 import pt.ua.tqs.workwheels.vehicle.Vehicle;
 import pt.ua.tqs.workwheels.vehicle.VehicleRepository;
@@ -63,10 +65,16 @@ public class ReservationService {
         return ReservationDto.from(reservations.save(Reservation.hold(vehicle, employee, now)));
     }
 
+    /** A reservation can be read by its owner and by operators and admins, like a trip. */
     @Transactional(readOnly = true)
-    public ReservationDto get(Long id) {
-        return ReservationDto.from(reservations.findById(id)
-                .orElseThrow(() -> new NotFoundException("reservation " + id + " not found")));
+    public ReservationDto get(Long id, String employeeEmail, Role role) {
+        Reservation reservation = reservations.findById(id)
+                .orElseThrow(() -> new NotFoundException("reservation " + id + " not found"));
+        if (role != Role.OPERATOR && role != Role.ADMIN
+                && !reservation.getEmployeeEmail().equals(employeeEmail.trim().toLowerCase(Locale.ROOT))) {
+            throw new ForbiddenException("not your reservation");
+        }
+        return ReservationDto.from(reservation);
     }
 
     /**
