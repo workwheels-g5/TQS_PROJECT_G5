@@ -232,11 +232,27 @@ class SecurityAccessTest {
         }
     }
 
-    @Test
-    void reservationsStayPublicUntilTheyUseTheLoggedInEmployee() throws Exception {
-        call(HttpMethod.POST, "/api/reservations", null).andExpect(status().is(UNPROCESSABLE));
-        when(reservations.get(5L)).thenThrow(new NotFoundException("reservation 5 not found"));
-        call(HttpMethod.GET, "/api/reservations/5", null).andExpect(status().isNotFound());
+    private static Stream<Arguments> reservationEndpoints() {
+        return Stream.of(
+                Arguments.of(HttpMethod.POST, "/api/reservations"),
+                Arguments.of(HttpMethod.GET, "/api/reservations/5"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("reservationEndpoints")
+    void reservationsAreNotPublicAnymore(HttpMethod method, String path) throws Exception {
+        call(method, path, null)
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.detail").value("authentication required"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("reservationEndpoints")
+    void everyRoleIsLetThroughOnReservationEndpoints(HttpMethod method, String path) throws Exception {
+        for (Role role : Role.values()) {
+            int status = call(method, path, tokenFor(role)).andReturn().getResponse().getStatus();
+            assertThat(status).as("%s %s as %s", method, path, role).isNotIn(401, 403);
+        }
     }
 
     @Test

@@ -69,6 +69,8 @@ class ReservationApiIT {
         second = addScooter("SC-002");
         addEmployee(INES, "Segurança");
         addEmployee(RUI, "segurança");
+        // Same account: the token carries the email in lower case.
+        tokens.put("INES@altamar.example", login("INES@altamar.example"));
     }
 
     @Test
@@ -80,7 +82,7 @@ class ReservationApiIT {
         startTrip(INES, first).andExpect(status().isCreated()).andExpect(jsonPath("$.startHubCode").value("GATE"));
 
         assertThat(scooterStatus(first)).isEqualTo("IN_USE");
-        mvc.perform(get(location)).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("FULFILLED"));
+        mvc.perform(get(location).header(AUTHORIZATION, tokens.get(INES))).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("FULFILLED"));
     }
 
     @Test
@@ -159,7 +161,18 @@ class ReservationApiIT {
 
     @Test
     void unknownReservationIs404() throws Exception {
-        mvc.perform(get("/api/reservations/999999")).andExpect(status().isNotFound());
+        mvc.perform(get("/api/reservations/999999").header(AUTHORIZATION, tokens.get(INES)))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void aReservationOfAColleagueCannotBeRead() throws Exception {
+        String location = reserve(INES, first).andExpect(status().isCreated())
+                .andReturn().getResponse().getHeader("Location");
+
+        mvc.perform(get(location).header(AUTHORIZATION, tokens.get(RUI)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.detail").value("not your reservation"));
     }
 
     private List<Integer> together(Callable<ResultActions> one, Callable<ResultActions> other) throws Exception {
@@ -180,8 +193,8 @@ class ReservationApiIT {
     }
 
     private ResultActions reserve(String email, long vehicleId) throws Exception {
-        return mvc.perform(post("/api/reservations").contentType(MediaType.APPLICATION_JSON)
-                .content("{\"employeeEmail\": \"%s\", \"vehicleId\": %d}".formatted(email, vehicleId)));
+        return mvc.perform(post("/api/reservations").header(AUTHORIZATION, tokens.get(email))
+                .contentType(MediaType.APPLICATION_JSON).content("{\"vehicleId\": %d}".formatted(vehicleId)));
     }
 
     private ResultActions startTrip(String email, long vehicleId) throws Exception {
@@ -205,10 +218,14 @@ class ReservationApiIT {
                         .content("{\"name\":\"Test\",\"email\":\"%s\",\"password\":\"%s\",\"department\":\"%s\"}"
                                 .formatted(email, PASSWORD, department)))
                 .andExpect(status().isCreated());
+        tokens.put(email, login(email));
+    }
+
+    private String login(String email) throws Exception {
         String json = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"%s\",\"password\":\"%s\"}".formatted(email, PASSWORD)))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
-        tokens.put(email, "Bearer " + JsonPath.<String>read(json, "$.token"));
+        return "Bearer " + JsonPath.<String>read(json, "$.token");
     }
 
     private String scooterStatus(long id) {

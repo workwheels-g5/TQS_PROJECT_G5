@@ -51,7 +51,7 @@ public class ReservationSteps {
     }
 
     @Given("I have no active reservation or trip")
-    public void iHaveNoActiveReservationOrTrip() {
+    public void iHaveNoActiveReservationOrTrip() throws Exception {
         addEmployee(ME);
         assertThat(jdbc.queryForObject("SELECT (SELECT COUNT(*) FROM reservation WHERE employee_email = ?) "
                 + "+ (SELECT COUNT(*) FROM trip WHERE employee_email = ?)", Integer.class, ME, ME)).isZero();
@@ -68,9 +68,7 @@ public class ReservationSteps {
     @Given("my department already has its maximum scooters in use")
     public void myDepartmentAlreadyHasItsMaximumScootersInUse() throws Exception {
         addEmployee(ME);
-        // The colleague needs a token to start the trip: registered through the API, then moved to my department.
-        String token = accounts.tokenOf(COLLEAGUE, Role.EMPLOYEE);
-        jdbc.update("UPDATE employee SET department = ? WHERE email = ?", DEPARTMENT, COLLEAGUE);
+        String token = addEmployee(COLLEAGUE);
         jdbc.update("INSERT INTO department_quota (department, max_scooters) VALUES (?, 1)", DEPARTMENT);
         long colleagueScooter = addScooter("SC-002", 80);
         mvc.perform(post("/api/trips").header(AUTHORIZATION, "Bearer " + token)
@@ -110,8 +108,9 @@ public class ReservationSteps {
     }
 
     private void reserve(String email, long vehicleId) throws Exception {
-        state.lastResponse = mvc.perform(post("/api/reservations").contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"employeeEmail\": \"%s\", \"vehicleId\": %d}".formatted(email, vehicleId)))
+        state.lastResponse = mvc.perform(post("/api/reservations")
+                        .header(AUTHORIZATION, "Bearer " + accounts.tokenOf(email, Role.EMPLOYEE))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"vehicleId\": %d}".formatted(vehicleId)))
                 .andReturn();
     }
 
@@ -120,9 +119,11 @@ public class ReservationSteps {
                 + "SELECT ?, id, 'AVAILABLE', ? FROM hub WHERE code = 'GATE' RETURNING id", Long.class, code, battery);
     }
 
-    private void addEmployee(String email) {
-        jdbc.update("INSERT INTO employee (name, email, password_hash, department, role) "
-                + "VALUES ('Test', ?, 'not-a-hash', ?, 'EMPLOYEE')", email, DEPARTMENT);
+    /** Registers the account through the API (to get a token) and moves it to my department. */
+    private String addEmployee(String email) throws Exception {
+        String token = accounts.tokenOf(email, Role.EMPLOYEE);
+        jdbc.update("UPDATE employee SET department = ? WHERE email = ?", DEPARTMENT, email);
+        return token;
     }
 
     private String scooterStatus(long id) {

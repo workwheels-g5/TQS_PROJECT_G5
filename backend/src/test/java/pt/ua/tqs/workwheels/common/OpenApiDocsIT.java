@@ -81,6 +81,22 @@ class OpenApiDocsIT {
                 .andExpect(jsonPath("$.paths['" + path + "']." + method + ".responses", hasKey("403")));
     }
 
+    @ParameterizedTest
+    @CsvSource({"/api/reservations, post", "/api/reservations/{id}, get"})
+    void reservationOperationsDocumentTheTokenAndThe401(String path, String method) throws Exception {
+        String operation = "$.paths['" + path + "']." + method;
+        mvc.perform(get("/api/docs"))
+                .andExpect(jsonPath(operation + ".security[0]", hasKey("bearerAuth")))
+                .andExpect(jsonPath(operation + ".responses", hasKey("401")));
+    }
+
+    @Test
+    void onlyReadingAReservationDocumentsTheNotYourReservationRefusal() throws Exception {
+        mvc.perform(get("/api/docs"))
+                .andExpect(jsonPath("$.paths['/api/reservations/{id}'].get.responses", hasKey("403")))
+                .andExpect(jsonPath("$.paths['/api/reservations'].post.responses", not(hasKey("403"))));
+    }
+
     @Test
     void theBearerSchemeIsDeclaredForTheAuthorizeButton() throws Exception {
         mvc.perform(get("/api/docs"))
