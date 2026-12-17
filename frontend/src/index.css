@@ -1,4 +1,145 @@
-:root { font-family: system-ui, sans-serif; color-scheme: light dark; }
-main { max-width: 48rem; margin: 2rem auto; padding: 0 1rem; }
-table { border-collapse: collapse; width: 100%; }
-th, td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid #8884; }
+/* WorkWheels design: petrol, safety yellow and cream, in Barlow. Colours are named once here and swapped in dark mode. */
+:root {
+  color-scheme: light dark;
+  --petrol: #12292e;
+  --cream: #f7f6f0;
+  --yellow: #f2b705;
+  --yellow-strong: #ffcb2e;
+
+  --page: #f1f2ea;
+  --surface: #fffefa;
+  --text: #12292e;
+  --muted: #4c6167;
+  --line: #cdd5cf;
+  --control: #6b7f83;
+  --accent: #1b656e;
+  --tint: #e4ecea;
+  --danger: #9c1c14;
+  --danger-tint: #fcebe8;
+  --shadow: 0 1px 2px rgb(18 41 46 / 8%), 0 8px 24px rgb(18 41 46 / 7%);
+
+  --radius: 0.75rem;
+  --radius-small: 0.5rem;
+  --display: 'Barlow Semi Condensed', 'Barlow', system-ui, sans-serif;
+  font-family: 'Barlow', system-ui, sans-serif;
+  font-size: 106.25%;
+  line-height: 1.5;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0c1c20;
+    --surface: #152b30;
+    --text: #f1f3ec;
+    --muted: #b1c2c1;
+    --line: #2f484e;
+    --control: #87a0a2;
+    --accent: #7ed0d6;
+    --tint: #1f3b41;
+    --danger: #ffb4a9;
+    --danger-tint: #43201d;
+    --shadow: none;
+  }
+}
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text); }
+#root { display: flex; flex-direction: column; min-height: 100vh; }
+h1, h2 { font-family: var(--display); line-height: 1.15; margin: 0; }
+h1 { font-size: clamp(2.25rem, 6vw, 3rem); font-weight: 700; }
+h2 { font-size: 1.5rem; font-weight: 600; }
+p { margin: 0; }
+a { color: var(--accent); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+main:focus { outline: none; }
+
+/* Header and footer */
+.skip-link { position: absolute; left: -10000px; }
+.skip-link:focus { left: 1rem; top: 0.75rem; padding: 0.5rem 1rem; border-radius: var(--radius-small); background: var(--yellow); color: var(--petrol); font-weight: 600; z-index: 1; }
+.site-header { background: var(--petrol); color: var(--cream); border-bottom: 4px solid var(--yellow); }
+.site-header-inner { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 2rem; max-width: 60rem; margin: 0 auto; padding: 0.75rem 1.25rem; }
+.site-header :focus-visible { outline-color: var(--yellow); }
+.brand { display: flex; align-items: center; gap: 0.5rem; font: 700 1.5rem/1.2 var(--display); text-decoration: none; color: inherit; }
+.brand-mark { width: 2.25rem; height: 2.25rem; }
+.mark-frame { stroke: var(--yellow); }
+.mark-detail { stroke: currentcolor; }
+.site-header nav { flex: 1; display: flex; gap: 0.25rem; }
+.site-header nav a { padding: 0.4rem 0.75rem; border-radius: var(--radius-small); color: inherit; text-decoration: none; }
+.site-header nav a:hover { background: rgb(247 246 240 / 12%); }
+.site-header nav a.active { background: var(--yellow); color: var(--petrol); font-weight: 600; }
+.session-action { padding: 0.4rem 0.9rem; border: 1px solid var(--cream); border-radius: var(--radius-small); background: none; color: inherit; font: inherit; text-decoration: none; cursor: pointer; }
+.session-action:hover { background: var(--cream); color: var(--petrol); }
+main { flex: 1; width: 100%; max-width: 60rem; margin: 0 auto; padding: 2.5rem 1.25rem 3rem; display: flex; flex-direction: column; gap: 1.5rem; }
+main > * { min-width: 0; }
+.site-footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 0.9rem; }
+.site-footer p { max-width: 60rem; margin: 0 auto; padding: 1.25rem; }
+
+/* Page pieces shared by every screen */
+.page-header { display: grid; gap: 0.5rem; }
+.lead { color: var(--muted); font-size: 1.15rem; }
+.card { display: grid; gap: 1.25rem; padding: 1.75rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
+.empty { justify-items: start; }
+.empty-mark { width: 5rem; height: 5rem; }
+.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.button { justify-self: start; align-self: start; display: inline-block; padding: 0.65rem 1.4rem; border: 2px solid var(--yellow); border-radius: var(--radius-small); background: var(--yellow); color: var(--petrol); font: inherit; font-weight: 600; text-align: center; text-decoration: none; cursor: pointer; }
+.button:hover:not(:disabled) { background: var(--yellow-strong); border-color: var(--yellow-strong); }
+.button-secondary { border-color: var(--control); background: transparent; color: var(--text); }
+.button-secondary:hover:not(:disabled) { border-color: var(--control); background: var(--tint); }
+.button:disabled { border-color: var(--line); background: var(--tint); color: var(--muted); cursor: not-allowed; }
+
+/* Messages: the words say what happened, the colour only helps */
+[role='alert'], [role='status'], .note { padding: 0.8rem 1rem; border-radius: var(--radius-small); background: var(--tint); }
+[role='alert'] { background: var(--danger-tint); color: var(--danger); font-weight: 600; }
+.hint { color: var(--muted); font-size: 0.95rem; }
+
+/* Tables */
+.table-card { padding: 0.5rem 1.75rem 1rem; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+caption { padding: 1rem 0 0.5rem; color: var(--muted); text-align: left; }
+th, td { padding: 0.8rem 0.75rem 0.8rem 0; border-bottom: 1px solid var(--line); text-align: left; }
+th { color: var(--accent); font-size: 0.95rem; font-weight: 600; }
+tbody tr:last-child td { border-bottom: 0; }
+.number { padding-right: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.code { padding: 0.15rem 0.55rem; border-radius: 0.35rem; background: var(--tint); font-weight: 600; white-space: nowrap; }
+
+/* Forms */
+.form { display: grid; gap: 0.75rem; }
+.form-narrow { width: 100%; max-width: 28rem; }
+.form h2 { margin-bottom: 0.5rem; }
+.form > label { font-weight: 600; }
+.form > input, .form > select { width: 100%; max-width: 28rem; padding: 0.7rem 0.8rem; border: 1px solid var(--control); border-radius: var(--radius-small); background: var(--surface); color: var(--text); font: inherit; }
+.form > input { margin-bottom: 0.5rem; }
+.options { display: grid; gap: 0.6rem; min-width: 0; margin: 0.75rem 0 0; padding: 0; border: 0; }
+.options legend { margin-bottom: 0.6rem; padding: 0; font-weight: 600; }
+.options-grid { grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+.option { display: flex; align-items: center; gap: 0.75rem; padding: 0.8rem 1rem; border: 1px solid var(--control); border-radius: var(--radius-small); cursor: pointer; }
+.option:hover { background: var(--tint); }
+.option:has(:checked) { border-color: var(--accent); background: var(--tint); box-shadow: inset 0 0 0 1px var(--accent); }
+.option:has(:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
+.option input { flex: none; width: 1.15rem; height: 1.15rem; margin: 0; accent-color: var(--accent); }
+.option input:focus-visible { outline: none; }
+.scooter { flex: 1; display: grid; gap: 0.4rem; }
+
+/* Bars (battery, time left): always next to the number they draw */
+.meter { display: block; height: 0.4rem; border-radius: 1rem; background: var(--line); overflow: hidden; }
+.meter > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+
+/* Reservation and trip */
+.countdown { display: grid; gap: 0.6rem; }
+.countdown p { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; color: var(--muted); }
+[role='timer'] { color: var(--text); font: 700 3rem/1 var(--display); font-variant-numeric: tabular-nums; }
+.nearest-hubs { display: grid; gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
+.nearest-hubs li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.8rem 1rem; border: 1px solid var(--line); border-radius: var(--radius-small); }
+
+@media (max-width: 36rem) {
+  .site-header-inner { justify-content: space-between; column-gap: 0.75rem; }
+  .site-header nav { order: 3; flex: 1 0 100%; }
+  .site-header nav a { flex: 1; text-align: center; }
+  main { padding-top: 1.75rem; }
+  .card { padding: 1.25rem; }
+  .table-card { padding: 0.25rem 1.25rem 0.75rem; }
+  .actions .button { flex: 1 1 100%; }
+  .card .button { justify-self: stretch; }
+}

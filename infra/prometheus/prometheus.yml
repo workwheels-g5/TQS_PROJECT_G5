@@ -1,0 +1,14 @@
+# D6: Prometheus scrapes the backend metrics (Spring Boot Actuator + Micrometer)
+# and evaluates one alert rule per SLO of the Product Specification (section 7).
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+scrape_configs:
+  - job_name: workwheels-backend
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["backend:8080"]

@@ -27,8 +27,8 @@ docker compose up --build          # UI :3000, API :8080
 
 ## Rules
 
-- Work on a branch `feature/SCRUM-<n>-<short-desc>`; start every commit message and the PR title with `SCRUM-<n>`.
-- Never push to `main`, never merge, never approve PRs. A human approves every merge.
+- Work on a branch `feature/SCRUM-<n>-<short-desc>` created from `dev`, and open the PR into `dev`; start every commit message and the PR title with `SCRUM-<n>`.
+- Never push to `main` or `dev`, never merge, never approve PRs. A human approves every merge.
 - Never commit secrets; never put real personal data in code, fixtures or prompts. Use synthetic data.
 - Business logic depends on ports (`TelemetryPort`, `PaymentPort`), never directly on MQTT or Stripe classes.
 - Schema changes only through a new Flyway migration (`V<n>__description.sql`); never edit an applied migration. `ddl-auto` stays `validate`.
@@ -41,8 +41,21 @@ docker compose up --build          # UI :3000, API :8080
 - Persistence/adapters → `*IT` with Testcontainers (PostgreSQL, Mosquitto).
 - Story with Gherkin acceptance criteria → Cucumber scenario implementing exactly those steps; do not change the scenario text to make it pass.
 - Do not delete or weaken an existing test to make the build pass. If a test seems wrong, say so in the PR.
-- New code must pass the SonarQube quality gate (coverage on new code ≥ 80 %).
+- The build must pass the coverage gate (`jacoco:check` in `./mvnw verify`: ≥ 80 % of lines and of branches). SonarCloud analyses only the releases on `main`.
 
 ## Spec-driven generation (AI4)
 
 When asked to implement a story from its Gherkin scenarios: put the `.feature` file under `backend/src/test/resources/features/`, implement step definitions and production code, open a PR with the story key, and state in the PR body that it was agent-generated and from which spec.
+
+## Review guidelines (AI3)
+
+When asked to review a pull request, check in this order:
+
+1. **Story:** the change meets the acceptance criteria of the Jira story and its `.feature` file; business rules respect their boundary values (e.g. battery 19 % refused, 20 % accepted).
+2. **Tests:** the tests required by the table above exist, boundary values are covered, and no test was deleted or weakened.
+3. **Architecture:** business logic depends only on ports; code stays in its feature package; controllers return DTOs, never entities; errors use the common problem-detail format.
+4. **Data:** new Flyway migrations follow the last number without gaps; applied migrations are not edited; only synthetic data.
+5. **Security:** no secrets, tokens or personal data; inputs are validated; new dependencies are justified.
+6. **Docs:** the QA Manual, CONTRIBUTING.md or Product Specification are updated when the change affects them.
+
+Report only findings that matter (skip what the linters and SonarQube already catch). For each one give the file and line, the problem, why it matters, a suggested fix, and whether it is **blocking** or **non-blocking**. Never approve or merge.
