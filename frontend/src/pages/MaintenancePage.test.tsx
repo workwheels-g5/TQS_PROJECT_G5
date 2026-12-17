@@ -265,6 +265,12 @@ describe('maintenance page', () => {
     expect(screen.queryByRole('link', { name: 'Manutenção' })).not.toBeInTheDocument()
   })
 
+  it('names the browser tab after the page', async () => {
+    openAsOperator(json(200, []))
+
+    await vi.waitFor(() => expect(document.title).toBe('Manutenção · WorkWheels'))
+  })
+
   it('leads a logged-in user to the maintenance page from the header', async () => {
     openAsOperator(json(200, []))
 

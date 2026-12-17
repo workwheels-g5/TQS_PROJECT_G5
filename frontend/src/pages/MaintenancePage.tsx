@@ -11,6 +11,7 @@ import {
   type Ticket,
   type TicketPriority,
 } from '../api/tickets'
+import { PageHeader } from '../components/PageHeader'
 
 /** The backend's reasons (problem detail) in words for the operator. */
 const REASONS: Record<string, string> = {
@@ -31,7 +32,8 @@ function reasonLabel(text: string): string {
   return /^[A-Z0-9_]+$/.test(text) ? `Falha ${text}` : text
 }
 
-const PRIORITIES: Record<TicketPriority, string> = { CRITICAL: 'Crítica (4 h)', NORMAL: 'Normal (24 h)' }
+// A non-breaking space keeps "4 h" together in the narrow table column.
+const PRIORITIES: Record<TicketPriority, string> = { CRITICAL: 'Crítica (4\u00a0h)', NORMAL: 'Normal (24\u00a0h)' }
 
 const dateTime = new Intl.DateTimeFormat('pt-PT', {
   day: '2-digit',
@@ -57,7 +59,6 @@ export function MaintenancePage() {
   const [assignError, setAssignError] = useState<string | null>(null)
   const [closing, setClosing] = useState<Ticket | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
-  const heading = useRef<HTMLHeadingElement>(null)
   const noticeText = useRef<HTMLParagraphElement>(null)
   // The "Fechar" button that opened the closing form, where the focus goes back on "Cancelar".
   const opener = useRef<HTMLElement | null>(null)
@@ -168,12 +169,12 @@ export function MaintenancePage() {
 
   /**
    * The form is gone: the keyboard focus goes to the message about it, or back to the button that opened the form
-   * (to the top of the page if its row is gone).
+   * (to the start of the content, as the skip link does, if its row is gone).
    */
   function leaveForm(message: string | null) {
     setClosing(null)
     setNotice(message)
-    if (!message) (opener.current?.isConnected ? opener.current : heading.current)?.focus()
+    if (!message) (opener.current?.isConnected ? opener.current : document.getElementById('content'))?.focus()
   }
 
   function closed(ticket: Ticket) {
@@ -222,13 +223,13 @@ export function MaintenancePage() {
 
   return (
     <>
-      <h1 ref={heading} tabIndex={-1}>
-        Manutenção
-      </h1>
-      <p>Tickets abertos, do prazo mais próximo para o mais distante. Os críticos têm 4 horas, os normais 24 horas.</p>
+      <PageHeader
+        title="Manutenção"
+        lead="Tickets abertos, do prazo mais próximo para o mais distante. Os críticos têm 4 horas, os normais 24 horas."
+      />
       {error && <p role="alert">{error}</p>}
       {error && !forbidden && tickets === null && (
-        <button type="button" onClick={refresh} disabled={loading}>
+        <button type="button" className="button button-secondary" onClick={refresh} disabled={loading}>
           Tentar de novo
         </button>
       )}
@@ -240,74 +241,80 @@ export function MaintenancePage() {
       )}
       {tickets !== null && (
         <>
-          <p>
-            <button type="button" onClick={refresh} disabled={loading}>
+          <div className="actions">
+            <button type="button" className="button button-secondary" onClick={refresh} disabled={loading}>
               Atualizar lista
-            </button>{' '}
-            <label>
-              <input type="checkbox" checked={mine} onChange={(e) => filter(e.target.checked)} /> Só os meus tickets
+            </button>
+            <label className="option">
+              <input type="checkbox" checked={mine} onChange={(e) => filter(e.target.checked)} />
+              <span>Só os meus tickets</span>
             </label>
-          </p>
+          </div>
           {techniciansError && <p role="alert">{techniciansError}</p>}
           {assignError && <p role="alert">{assignError}</p>}
           {tickets.length === 0 ? (
-            <p>{mine ? 'Não tem tickets atribuídos.' : 'Não há tickets abertos.'}</p>
+            <p className="note">{mine ? 'Não tem tickets atribuídos.' : 'Não há tickets abertos.'}</p>
           ) : (
-            <table data-testid="ticket-table">
-              <caption>Tickets de manutenção abertos</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Trotinete</th>
-                  <th scope="col">Hub</th>
-                  <th scope="col">Motivo</th>
-                  <th scope="col">Prioridade</th>
-                  <th scope="col">Prazo</th>
-                  <th scope="col">Técnico</th>
-                  <th scope="col">Ação</th>
-                </tr>
-              </thead>
-              <tbody>
-                {tickets.map((t) => (
-                  <tr key={t.id}>
-                    <td>{t.vehicleCode}</td>
-                    <td>{hubName(t.hubCode)}</td>
-                    <td>{reasonLabel(t.reason)}</td>
-                    <td>{PRIORITIES[t.priority]}</td>
-                    <td>
-                      {dateTime.format(new Date(t.dueAt))}
-                      {t.overdue && (
-                        <>
-                          {' '}
-                          · <strong>Em atraso</strong>
-                        </>
-                      )}
-                    </td>
-                    <td>
-                      {technicians.length > 0 ? (
-                        // Keyed by the assignment, so the choice starts over when someone else changes it.
-                        <AssignControl
-                          key={`${t.id}:${t.assignedTo ?? ''}`}
-                          ticket={t}
-                          technicians={technicians}
-                          onAssign={assign}
-                        />
-                      ) : (
-                        technicianName(t.assignedTo)
-                      )}
-                    </td>
-                    <td>
-                      <button
-                        type="button"
-                        aria-label={`Fechar o ticket da trotinete ${t.vehicleCode}`}
-                        onClick={(e) => startClosing(t, e.currentTarget)}
-                      >
-                        Fechar
-                      </button>
-                    </td>
+            <div className="card table-card">
+              <table data-testid="ticket-table">
+                <caption>Tickets de manutenção abertos</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Trotinete</th>
+                    <th scope="col">Hub</th>
+                    <th scope="col">Motivo</th>
+                    <th scope="col">Prioridade</th>
+                    <th scope="col">Prazo</th>
+                    <th scope="col">Técnico</th>
+                    <th scope="col">Ação</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {tickets.map((t) => (
+                    <tr key={t.id}>
+                      <td>
+                        <span className="code">{t.vehicleCode}</span>
+                      </td>
+                      <td>{hubName(t.hubCode)}</td>
+                      <td>{reasonLabel(t.reason)}</td>
+                      <td>{PRIORITIES[t.priority]}</td>
+                      <td>
+                        {dateTime.format(new Date(t.dueAt))}
+                        {t.overdue && (
+                          <>
+                            {' '}
+                            · <strong>Em atraso</strong>
+                          </>
+                        )}
+                      </td>
+                      <td>
+                        {technicians.length > 0 ? (
+                          // Keyed by the assignment, so the choice starts over when someone else changes it.
+                          <AssignControl
+                            key={`${t.id}:${t.assignedTo ?? ''}`}
+                            ticket={t}
+                            technicians={technicians}
+                            onAssign={assign}
+                          />
+                        ) : (
+                          technicianName(t.assignedTo)
+                        )}
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          className="button button-secondary"
+                          aria-label={`Fechar o ticket da trotinete ${t.vehicleCode}`}
+                          onClick={(e) => startClosing(t, e.currentTarget)}
+                        >
+                          Fechar
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </>
       )}
@@ -350,7 +357,8 @@ function AssignControl({ ticket, technicians, onAssign }: AssignControlProps) {
   }
 
   return (
-    <>
+    // "form" gives the select the same look as the ones in the forms.
+    <div className="form">
       <select
         aria-label={`Técnico do ticket da trotinete ${ticket.vehicleCode}`}
         value={value}
@@ -367,16 +375,17 @@ function AssignControl({ ticket, technicians, onAssign }: AssignControlProps) {
             {t.name}
           </option>
         ))}
-      </select>{' '}
+      </select>
       <button
         type="button"
+        className="button button-secondary"
         aria-label={`Atribuir o ticket da trotinete ${ticket.vehicleCode}`}
         disabled={busy || !value || value === ticket.assignedTo}
         onClick={() => void assign()}
       >
         Atribuir
       </button>
-    </>
+    </div>
   )
 }
 
@@ -413,7 +422,7 @@ function CloseTicketForm({ ticket, onClosed, onGone, onCancel }: CloseTicketForm
   }
 
   return (
-    <form className="form" onSubmit={submit} noValidate aria-labelledby="close-ticket">
+    <form className="card form" onSubmit={submit} noValidate aria-labelledby="close-ticket">
       <h2 id="close-ticket">Fechar o ticket da trotinete {ticket.vehicleCode}</h2>
       <p>
         {reasonLabel(ticket.reason)}, aberto a {dateTime.format(new Date(ticket.openedAt))}.
@@ -431,12 +440,19 @@ function CloseTicketForm({ ticket, onClosed, onGone, onCancel }: CloseTicketForm
       <p id="close-hint" className="hint">
         Descreva o que foi feito, por exemplo "Bateria trocada". A trotinete volta a ficar disponível no hub.
       </p>
-      <button type="submit" aria-describedby="close-hint" disabled={submitting || !intervention.trim()}>
-        Fechar ticket
-      </button>
-      <button type="button" onClick={onCancel}>
-        Cancelar
-      </button>
+      <div className="actions">
+        <button
+          type="submit"
+          className="button"
+          aria-describedby="close-hint"
+          disabled={submitting || !intervention.trim()}
+        >
+          Fechar ticket
+        </button>
+        <button type="button" className="button button-secondary" onClick={onCancel}>
+          Cancelar
+        </button>
+      </div>
     </form>
   )
 }
@@ -474,7 +490,7 @@ function OpenTicketForm({ onOpened }: { onOpened: (ticket: Ticket) => void }) {
   }
 
   return (
-    <form className="form" onSubmit={submit} noValidate aria-labelledby="open-ticket">
+    <form className="card form" onSubmit={submit} noValidate aria-labelledby="open-ticket">
       <h2 id="open-ticket">Abrir um ticket</h2>
       <label htmlFor="ticket-scooter">Trotinete</label>
       <input
@@ -500,7 +516,12 @@ function OpenTicketForm({ onOpened }: { onOpened: (ticket: Ticket) => void }) {
       <p id="open-hint" className="hint">
         A trotinete passa a manutenção; se estiver numa viagem, passa quando a viagem terminar.
       </p>
-      <button type="submit" aria-describedby="open-hint" disabled={submitting || !code.trim() || !what.trim()}>
+      <button
+        type="submit"
+        className="button"
+        aria-describedby="open-hint"
+        disabled={submitting || !code.trim() || !what.trim()}
+      >
         Abrir ticket
       </button>
     </form>
