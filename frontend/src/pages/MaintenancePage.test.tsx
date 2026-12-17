@@ -195,6 +195,29 @@ describe('maintenance page', () => {
     expect(screen.getByText('Não há tickets abertos.')).toBeInTheDocument()
   })
 
+  it('protects the closing form while the close is on its way', async () => {
+    let answerClose: (response: Response) => void = () => undefined
+    const fetchMock = openAsOperator(json(200, [LATE, RECENT]))
+    const user = userEvent.setup()
+    await rowOf('SC-001')
+    const answer = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation((input, init) =>
+      init?.method === 'POST' ? new Promise<Response>((resolve) => (answerClose = resolve)) : answer(input, init),
+    )
+    await user.click(screen.getByRole('button', { name: 'Fechar o ticket da trotinete SC-001' }))
+    await user.type(screen.getByLabelText('Intervenção feita'), 'Bateria trocada')
+    await user.click(screen.getByRole('button', { name: 'Fechar ticket' }))
+
+    // Neither cancelled, nor changed, nor swapped for the form of another ticket before the answer.
+    expect(screen.getByRole('button', { name: 'Cancelar' })).toBeDisabled()
+    expect(screen.getByLabelText('Intervenção feita')).toHaveAttribute('readonly')
+    expect(screen.getByRole('button', { name: 'Fechar o ticket da trotinete SC-002' })).toBeDisabled()
+    await act(async () => answerClose(json(200, CLOSED)))
+
+    expect(await screen.findByText(/Ticket da trotinete SC-001 fechado em 90 min/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Fechar o ticket da trotinete SC-002' })).toBeEnabled()
+  })
+
   it('does not close a ticket without saying what was done', async () => {
     openAsOperator(json(200, [RECENT]))
     const user = userEvent.setup()

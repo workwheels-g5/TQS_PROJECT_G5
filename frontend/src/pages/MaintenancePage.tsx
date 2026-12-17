@@ -58,6 +58,8 @@ export function MaintenancePage() {
   const [forbidden, setForbidden] = useState(false)
   const [assignError, setAssignError] = useState<string | null>(null)
   const [closing, setClosing] = useState<Ticket | null>(null)
+  // A close is on its way: no other closing form opens until it answers.
+  const [sending, setSending] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
   const noticeText = useRef<HTMLParagraphElement>(null)
   // The "Fechar" button that opened the closing form, where the focus goes back on "Cancelar".
@@ -168,19 +170,21 @@ export function MaintenancePage() {
   }
 
   /**
-   * The form is gone: the keyboard focus goes to the message about it, or back to the button that opened the form
-   * (to the start of the content, as the skip link does, if its row is gone).
+   * The form is cancelled: the keyboard focus goes back to the button that opened it (to the start of the content,
+   * as the skip link does, if its row is gone).
    */
-  function leaveForm(message: string | null) {
+  function cancelClosing() {
     setClosing(null)
-    setNotice(message)
-    if (!message) (opener.current?.isConnected ? opener.current : document.getElementById('content'))?.focus()
+    const back = opener.current?.isConnected ? opener.current : document.getElementById('content')
+    back?.focus()
   }
 
   function closed(ticket: Ticket) {
     reloadPending()
     setTickets((current) => current?.filter((t) => t.id !== ticket.id) ?? null)
-    leaveForm(
+    // Only its own form goes: an answer that arrives late never closes the form of another ticket.
+    setClosing((current) => (current?.id === ticket.id ? null : current))
+    setNotice(
       `Ticket da trotinete ${ticket.vehicleCode} fechado em ${ticket.repairMinutes ?? 0} min. A trotinete voltou à frota.`,
     )
   }
@@ -305,6 +309,7 @@ export function MaintenancePage() {
                           type="button"
                           className="button button-secondary"
                           aria-label={`Fechar o ticket da trotinete ${t.vehicleCode}`}
+                          disabled={sending}
                           onClick={(e) => startClosing(t, e.currentTarget)}
                         >
                           Fechar
@@ -324,7 +329,8 @@ export function MaintenancePage() {
           ticket={closing}
           onClosed={closed}
           onGone={() => gone(closing)}
-          onCancel={() => leaveForm(null)}
+          onCancel={cancelClosing}
+          onSending={setSending}
         />
       )}
       {tickets !== null && <OpenTicketForm onOpened={opened} />}
@@ -394,9 +400,10 @@ type CloseTicketFormProps = {
   onClosed: (ticket: Ticket) => void
   onGone: () => void
   onCancel: () => void
+  onSending: (sending: boolean) => void
 }
 
-function CloseTicketForm({ ticket, onClosed, onGone, onCancel }: CloseTicketFormProps) {
+function CloseTicketForm({ ticket, onClosed, onGone, onCancel, onSending }: CloseTicketFormProps) {
   const [intervention, setIntervention] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -411,6 +418,7 @@ function CloseTicketForm({ ticket, onClosed, onGone, onCancel }: CloseTicketForm
     if (!done) return
     setError(null)
     setSubmitting(true)
+    onSending(true)
     try {
       onClosed(await closeTicket(ticket.id, done))
     } catch (e) {
@@ -418,6 +426,7 @@ function CloseTicketForm({ ticket, onClosed, onGone, onCancel }: CloseTicketForm
       else setError(reason(e, 'Não foi possível fechar o ticket'))
     } finally {
       setSubmitting(false)
+      onSending(false)
     }
   }
 
@@ -433,6 +442,7 @@ function CloseTicketForm({ ticket, onClosed, onGone, onCancel }: CloseTicketForm
         ref={input}
         required
         maxLength={255}
+        readOnly={submitting}
         value={intervention}
         onChange={(e) => setIntervention(e.target.value)}
       />
@@ -449,7 +459,7 @@ function CloseTicketForm({ ticket, onClosed, onGone, onCancel }: CloseTicketForm
         >
           Fechar ticket
         </button>
-        <button type="button" className="button button-secondary" onClick={onCancel}>
+        <button type="button" className="button button-secondary" disabled={submitting} onClick={onCancel}>
           Cancelar
         </button>
       </div>
