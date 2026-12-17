@@ -34,8 +34,8 @@ Estado: **Feito** · **Parcial** (em curso, com evidência parcial) · **Por faz
 | T8 | Verificações automáticas de acessibilidade | V | Feito | axe (WCAG 2.1 AA) nas páginas principais, em modo claro e escuro, em [accessibility.spec.ts](../../e2e/tests/accessibility.spec.ts) (SCRUM-59); encontrou contraste insuficiente no modo escuro, corrigido no mesmo PR |
 | T9 | Teste de contrato do feed GBFS | V | Não adotado | A concretização não publica feed GBFS |
 | T10 | Outros testes não funcionais | V | Não adotado | |
-| Q1 | Análise estática e dashboard de cobertura | E | Feito | [SonarCloud](https://sonarcloud.io/dashboard?id=workwheels-g5_TQS_PROJECT_G5), JaCoCo no [pom.xml](../../backend/pom.xml) |
-| Q2 | Quality gate bloqueante no código novo | E | Feito | `sonar.qualitygate.wait=true` no [ci.yml](../../.github/workflows/ci.yml); "Merging is blocked" em [#20](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/20) |
+| Q1 | Análise estática e dashboard de cobertura | E | Feito | [SonarCloud](https://sonarcloud.io/dashboard?id=workwheels-g5_TQS_PROJECT_G5) (cada release no `main`, ver 3.3), JaCoCo no [pom.xml](../../backend/pom.xml) |
+| Q2 | Quality gate bloqueante | E | Feito | Nos PRs, `jacoco:check` no [pom.xml](../../backend/pom.xml) (80 % de linhas e de ramos); na release, SonarCloud no [ci.yml](../../.github/workflows/ci.yml) (ver 3.3). Antes da mudança de plano: "Merging is blocked" pelo gate da SonarCloud em [#20](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/20) |
 | Q3 | Análise de vulnerabilidades das dependências | E | Feito | Job `dependency-scan` (OSV-Scanner) no [ci.yml](../../.github/workflows/ci.yml); vulnerabilidade detetada e corrigida em [#22](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/22) |
 | Q4 | Revisão de código por pares | E | Feito | Revisões aprovadas em [#20](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/20), [#21](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/21), [#22](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/22) |
 | Q5 | Guia de contribuição | E | Feito | [CONTRIBUTING.md](../../CONTRIBUTING.md) |
@@ -98,20 +98,21 @@ O guia completo está em [CONTRIBUTING.md](../../CONTRIBUTING.md), alinhado com 
 
 - **Quando:** todos os PRs, sem exceção; os branches `dev` e `main` não aceitam push direto.
 - **Quem aprova:** outro elemento da equipa (1 aprovação obrigatória). Um novo commit anula a aprovação anterior.
-- **Checklist do revisor** (também no template de PR): cumpre os critérios de aceitação; tem os testes da definição de pronto e estes testam comportamento; casos limite (vazio, valores de fronteira, uso concorrente); sem segredos nem dados pessoais; nomes claros; CI verde e quality gate aprovado; achados da revisão por IA decididos.
+- **Checklist do revisor** (também no template de PR): cumpre os critérios de aceitação; tem os testes da definição de pronto e estes testam comportamento; casos limite (vazio, valores de fronteira, uso concorrente); sem segredos nem dados pessoais; nomes claros; CI verde (inclui o gate de cobertura); achados da revisão por IA decididos.
 - **Revisão assistida por IA:** o autor (ou o revisor) corre uma revisão por IA sobre o diff seguindo a secção *Review guidelines* do [AGENTS.md](../../AGENTS.md): critérios de aceitação, testes e valores de fronteira, arquitetura, migrações, segurança e documentação. Cada achado fica registado na tabela *AI review* do template de PR (aceite ou rejeitado, e porquê); o revisor humano decide e só aprova quando todos os achados têm decisão.
 
 ### 3.3 Análise estática e quality gates
 
-- **Configuração:** SonarQube Cloud ([dashboard](https://sonarcloud.io/dashboard?id=workwheels-g5_TQS_PROJECT_G5)) com cobertura JaCoCo (testes unitários e de integração juntos). A organização e a chave do projeto estão no [pom.xml](../../backend/pom.xml); a versão do scanner está fixada no CI.
-- **Quality gate no código novo:** cobertura ≥ 80 %, sem bugs nem vulnerabilidades novas, todos os *security hotspots* revistos, duplicação baixa.
-- **Porquê estes limites:** 80 % no código novo obriga a testar cada story sem exigir que o código antigo seja reescrito; zero bugs e vulnerabilidades novas porque são baratos de corrigir no próprio PR; hotspots revistos para que nenhuma decisão de segurança fique por avaliar.
-- **Bloqueio:** o job *Backend* espera pelo resultado do gate (`sonar.qualitygate.wait=true`) e falha se o gate falhar; esse job é obrigatório na proteção do `dev` e do `main`, por isso o merge fica bloqueado (ver [#20](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/20)).
+- **Gate dos PRs:** o `jacoco:check` ([pom.xml](../../backend/pom.xml)) corre no `./mvnw verify` e exige pelo menos 80 % de cobertura de linhas e 80 % de ramos em todo o backend, com os testes unitários e de integração juntos (os mesmos dados do relatório JaCoCo, sem exclusões). Se a cobertura baixar, o job *Backend* falha; esse job é obrigatório na proteção do `dev` e do `main`, por isso o merge fica bloqueado.
+- **SonarCloud nas releases:** o SonarQube Cloud ([dashboard](https://sonarcloud.io/dashboard?id=workwheels-g5_TQS_PROJECT_G5)) analisa cada release, no push para o `main`, e o job espera pelo quality gate (`sonar.qualitygate.wait=true`); se falhar, o deploy não corre. A organização e a chave do projeto estão no [pom.xml](../../backend/pom.xml); a versão do scanner está fixada no CI.
+- **Quality gate da SonarCloud (código novo):** cobertura ≥ 80 %, sem bugs nem vulnerabilidades novas, todos os *security hotspots* revistos, duplicação baixa.
+- **Porquê estes limites:** 80 % de linhas e de ramos obriga a testar cada story, incluindo as decisões; zero bugs e vulnerabilidades novas porque são baratos de corrigir; hotspots revistos para que nenhuma decisão de segurança fique por avaliar.
+- **Porquê a mudança:** o trial do plano Team terminou e a organização passou para o plano Free, que só analisa a branch principal do projeto (`main`). O histórico de análises das outras branches e os comentários da SonarCloud nos PRs antigos continuam disponíveis.
 
 ### 3.4 Outras regras na inspeção do código
 
 **Segurança**
-- No código: *issues* de segurança e *security hotspots* do SonarQube, revistos no próprio PR.
+- No código: *issues* de segurança e *security hotspots* do SonarQube, revistos após a análise de cada release no `main`; nos PRs, a segurança é vista na revisão por pares e por IA (3.2).
 - Nas dependências: o OSV-Scanner corre em cada build sobre o SBOM do backend (CycloneDX) e o lockfile do frontend; o build falha com qualquer vulnerabilidade conhecida. Quem a encontra abre um PR de correção no próprio dia (exemplo: [#22](https://github.com/workwheels-g5/TQS_PROJECT_G5/pull/22)). A equipa preferiu o OSV-Scanner ao Dependabot para evitar dezenas de PRs automáticos de versões.
 - Nas imagens de containers: o Trivy analisa em cada build as imagens que vão para a VM (backend, frontend e simulador), incluindo os pacotes do sistema base, que o OSV-Scanner não vê. O build falha com vulnerabilidades CRITICAL que já têm correção; as HIGH ficam só no relatório. O deploy só corre se esta análise passar.
 
@@ -141,7 +142,7 @@ Uma story está pronta quando:
 
 1. Os critérios de aceitação estão cumpridos e o Product Owner aceitou a story.
 2. O código está no `dev` através de um PR aprovado por outro elemento (e chega ao `main` no PR de release da iteração).
-3. O CI está verde e o quality gate do SonarQube passou.
+3. O CI está verde, incluindo o gate de cobertura (`jacoco:check`).
 4. Tem os testes da tabela seguinte, ligados à story no Xray.
 5. A API nova está documentada (OpenAPI) e a documentação afetada está atualizada.
 
@@ -159,7 +160,7 @@ Uma story está pronta quando:
 **Integração contínua** ([ci.yml](../../.github/workflows/ci.yml), [execuções](https://github.com/workwheels-g5/TQS_PROJECT_G5/actions/workflows/ci.yml))
 
 - **Gatilhos:** cada push, em qualquer branch, e cada PR para `dev` ou `main`.
-- **Job Backend:** `./mvnw verify` (unitários com surefire, integração e Cucumber com failsafe e Testcontainers, relatório JaCoCo), publicação dos relatórios de testes, artefactos JUnit e Cucumber, e análise SonarQube à espera do quality gate.
+- **Job Backend:** `./mvnw verify` (unitários com surefire, integração e Cucumber com failsafe e Testcontainers, relatório JaCoCo e gate de cobertura `jacoco:check`), publicação dos relatórios de testes e artefactos JUnit e Cucumber; só nos pushes para o `main`, análise SonarQube à espera do quality gate.
 - **Job Frontend:** `npm ci`, lint e build.
 - **Job Dependency scan:** SBOM do backend e OSV-Scanner sobre backend e frontend.
 - **Job Xray:** importa os resultados para o Xray nos pushes para `dev` e `main` (ver 2.3).
