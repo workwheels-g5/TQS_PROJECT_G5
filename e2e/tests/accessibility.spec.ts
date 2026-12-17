@@ -49,6 +49,14 @@ for (const colorScheme of ['light', 'dark'] as const) {
       expect(await violations(page)).toEqual([])
     })
 
+    test('reservation page', async ({ page, request }) => {
+      await registerAndLogIn(page, request, '/reserve')
+      await expect(page.getByRole('heading', { name: 'Reservar uma trotinete' })).toBeVisible()
+      await expect(page.getByRole('option', { name: 'Armazém A' })).toBeAttached()
+
+      expect(await violations(page)).toEqual([])
+    })
+
     test('not-found page', async ({ page }) => {
       await page.goto('/nao-existe')
 
