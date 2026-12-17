@@ -32,7 +32,8 @@ jobs:
           java-version: "21"
           cache: maven
 
-      # Unit tests (surefire) + integration tests with Testcontainers (failsafe) + JaCoCo report
+      # Unit tests (surefire) + integration tests with Testcontainers (failsafe) + JaCoCo report and
+      # coverage gate (jacoco:check, 80 % of lines and branches), which blocks the PRs (Q2).
       - name: Build and test
         run: ./mvnw -B verify
 
@@ -63,9 +64,10 @@ jobs:
             backend/target/cucumber.html
           if-no-files-found: ignore
 
-      # Fails the job when the SonarQube quality gate fails (Q2).
+      # SonarCloud's Free plan only analyses the main branch, so this runs on each release pushed to main.
+      # Fails the job when the SonarQube quality gate fails.
       - name: SonarQube analysis + quality gate
-        if: ${{ env.SONAR_TOKEN != '' }}
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && env.SONAR_TOKEN != '' }}
         run: ./mvnw -B org.sonarsource.scanner.maven:sonar-maven-plugin:5.9.0.7382:sonar -Dsonar.qualitygate.wait=true
 
   frontend:
