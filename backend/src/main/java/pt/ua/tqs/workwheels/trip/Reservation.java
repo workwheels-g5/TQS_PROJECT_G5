@@ -82,6 +82,13 @@ public class Reservation {
         this.status = ReservationStatus.EXPIRED;
     }
 
+    void cancel() {
+        if (status != ReservationStatus.ACTIVE) {
+            throw new BusinessRuleException("reservation not active");
+        }
+        this.status = ReservationStatus.CANCELLED;
+    }
+
     public Long getId() {
         return id;
     }

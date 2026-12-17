@@ -23,4 +23,17 @@ class OperatingHoursTest {
     void serviceRunsFromSevenToEightInLisbonTime(Instant at, boolean open) {
         assertThat(OperatingHours.isOpenAt(at)).isEqualTo(open);
     }
+
+    @ParameterizedTest(name = "{0} -> too late to reserve: {1}")
+    @CsvSource({
+        "2026-12-01T19:14:59Z, false",
+        "2026-12-01T19:15:00Z, false",
+        "2026-12-01T19:15:01Z, true",
+        // July: 18:15 UTC is 19:15 in Lisbon
+        "2026-07-01T18:15:00Z, false",
+        "2026-07-01T18:15:01Z, true"
+    })
+    void reservationsStopAfterQuarterPastSevenInLisbonTime(Instant at, boolean tooLate) {
+        assertThat(OperatingHours.isTooLateToReserveAt(at)).isEqualTo(tooLate);
+    }
 }

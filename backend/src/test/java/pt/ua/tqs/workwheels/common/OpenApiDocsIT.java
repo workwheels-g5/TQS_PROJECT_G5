@@ -82,7 +82,8 @@ class OpenApiDocsIT {
     }
 
     @ParameterizedTest
-    @CsvSource({"/api/reservations, post", "/api/reservations/{id}, get"})
+    @CsvSource({"/api/reservations, post", "/api/reservations/{id}, get", "/api/reservations/active, get",
+            "/api/reservations/{id}/cancel, post"})
     void reservationOperationsDocumentTheTokenAndThe401(String path, String method) throws Exception {
         String operation = "$.paths['" + path + "']." + method;
         mvc.perform(get("/api/docs"))

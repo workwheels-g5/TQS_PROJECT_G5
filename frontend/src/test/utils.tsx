@@ -25,3 +25,19 @@ export function mockFetch(...responses: Response[]) {
 
 export const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+
+type Answer = Response | (() => Response)
+
+/** Answers each "METHOD /api/path" with its response (or the next one of a list), whatever the order of the calls. */
+export function mockApi(answers: Record<string, Answer | Answer[]>) {
+  const queues = new Map(Object.entries(answers).map(([key, a]) => [key, Array.isArray(a) ? [...a] : [a]]))
+  const fetchMock = vi.fn<typeof fetch>(async (input, init) => {
+    const key = `${init?.method ?? 'GET'} ${String(input)}`
+    const queue = queues.get(key)
+    if (!queue?.length) throw new Error(`unexpected call: ${key}`)
+    const next = queue.length > 1 ? queue.shift()! : queue[0]
+    return typeof next === 'function' ? next() : next.clone()
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  return fetchMock
+}
