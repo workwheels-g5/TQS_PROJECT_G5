@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { ApiError } from '../api/client'
 import { listHubs, type Hub } from '../api/hubs'
 import { endTrip, getActiveTrip, startTrip, type NearbyHub, type Trip } from '../api/trips'
+import { PageHeader } from '../components/PageHeader'
 import { reason } from './reasons'
 import { SafetyChecklist } from './SafetyChecklist'
 import { ScooterPicker } from './ScooterPicker'
@@ -37,13 +38,13 @@ export function TripPage() {
 
   return (
     <>
-      <h1>Viagem</h1>
+      <PageHeader title="Viagem" lead="Inicie uma viagem agora e termine-a em qualquer hub com lugar." />
       {hubsError && <p role="alert">Não foi possível carregar os hubs ({hubsError}).</p>}
       {resume === 'loading' && <p role="status">A recuperar a viagem em curso…</p>}
       {resume === 'failed' && (
         <>
           <p role="alert">Não foi possível recuperar a viagem em curso. Verifique a ligação e tente de novo.</p>
-          <button type="button" onClick={resumeTrip}>
+          <button type="button" className="button button-secondary" onClick={resumeTrip}>
             Tentar de novo
           </button>
         </>
@@ -51,13 +52,13 @@ export function TripPage() {
       {resume === 'done' && trip === null && <StartTripForm hubs={hubs} onStarted={setTrip} />}
       {trip?.status === 'ACTIVE' && <ActiveTrip trip={trip} hubs={hubs} hubName={hubName} onEnded={setTrip} />}
       {trip?.status === 'COMPLETED' && (
-        <section aria-labelledby="trip-ended">
+        <section className="card" aria-labelledby="trip-ended">
           <h2 id="trip-ended">Viagem terminada</h2>
           <p>
             Deixou a trotinete <strong>{trip.vehicleCode}</strong> em {hubName(trip.endHubCode)}. Duração:{' '}
             {minutesBetween(trip.startedAt, trip.endedAt)} min.
           </p>
-          <button type="button" onClick={() => setTrip(null)}>
+          <button type="button" className="button" onClick={() => setTrip(null)}>
             Nova viagem
           </button>
         </section>
@@ -92,7 +93,7 @@ function StartTripForm({ hubs, onStarted }: { hubs: Hub[]; onStarted: (trip: Tri
   }
 
   return (
-    <form className="form" onSubmit={submit} noValidate aria-labelledby="start-trip">
+    <form className="card form" onSubmit={submit} noValidate aria-labelledby="start-trip">
       <h2 id="start-trip">Iniciar uma viagem</h2>
       <ScooterPicker hubs={hubs} vehicleId={vehicleId} onPick={setVehicleId} onError={setError} />
       <SafetyChecklist onChange={setChecklistConfirmed} />
@@ -102,6 +103,7 @@ function StartTripForm({ hubs, onStarted }: { hubs: Hub[]; onStarted: (trip: Tri
       </p>
       <button
         type="submit"
+        className="button"
         aria-describedby="start-hint"
         disabled={submitting || vehicleId === null || !checklistConfirmed}
       >
@@ -149,7 +151,7 @@ function ActiveTrip({ trip, hubs, hubName, onEnded }: ActiveTripProps) {
   }
 
   return (
-    <section aria-labelledby="active-trip">
+    <section className="card" aria-labelledby="active-trip">
       <h2 id="active-trip">Viagem em curso</h2>
       <p>
         Trotinete <strong>{trip.vehicleCode}</strong>, desde {hubName(trip.startHubCode)} às{' '}
@@ -166,7 +168,7 @@ function ActiveTrip({ trip, hubs, hubName, onEnded }: ActiveTripProps) {
           ))}
         </select>
         {error && <p role="alert">{error}</p>}
-        <button type="submit" disabled={submitting || !hubId}>
+        <button type="submit" className="button" disabled={submitting || !hubId}>
           Terminar viagem
         </button>
       </form>
@@ -174,9 +176,16 @@ function ActiveTrip({ trip, hubs, hubName, onEnded }: ActiveTripProps) {
         <ul aria-label="Hubs com lugar mais próximos" className="nearest-hubs">
           {nearest.map((h) => (
             <li key={h.id}>
-              {h.name}: {h.freeSlots} {h.freeSlots === 1 ? 'lugar livre' : 'lugares livres'}
-              {h.distanceMetres !== null && ` a ${h.distanceMetres} m`}{' '}
-              <button type="button" disabled={submitting} onClick={() => void endAt(h.id)}>
+              <span>
+                {h.name}: {h.freeSlots} {h.freeSlots === 1 ? 'lugar livre' : 'lugares livres'}
+                {h.distanceMetres !== null && ` a ${h.distanceMetres} m`}
+              </span>{' '}
+              <button
+                type="button"
+                className="button button-secondary"
+                disabled={submitting}
+                onClick={() => void endAt(h.id)}
+              >
                 Terminar em {h.name}
               </button>
             </li>
