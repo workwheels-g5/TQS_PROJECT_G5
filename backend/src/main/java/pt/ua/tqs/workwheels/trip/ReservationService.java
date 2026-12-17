@@ -9,7 +9,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import pt.ua.tqs.workwheels.auth.EmployeeDirectory;
+import pt.ua.tqs.workwheels.auth.Role;
 import pt.ua.tqs.workwheels.common.BusinessRuleException;
+import pt.ua.tqs.workwheels.common.ForbiddenException;
 import pt.ua.tqs.workwheels.common.NotFoundException;
 import pt.ua.tqs.workwheels.vehicle.Vehicle;
 import pt.ua.tqs.workwheels.vehicle.VehicleRepository;
@@ -39,7 +41,7 @@ public class ReservationService {
     }
 
     /**
-     * Holds a scooter for 10 minutes (R6): inside the operating hours (R2), no other active reservation or trip
+     * Holds a scooter for 10 minutes (R6): inside the operating hours and until 19:15 (R2), no other active reservation or trip
      * (R8), an AVAILABLE scooter with at least 20 % battery (R5) and a department below its quota (R3).
      */
     @Transactional
@@ -47,6 +49,9 @@ public class ReservationService {
         Instant now = clock.instant();
         if (!OperatingHours.isOpenAt(now)) {
             throw new BusinessRuleException(OperatingHours.CLOSED_REASON);
+        }
+        if (OperatingHours.isTooLateToReserveAt(now)) {
+            throw new BusinessRuleException(OperatingHours.TOO_LATE_TO_RESERVE_REASON);
         }
         String employee = employeeEmail.trim().toLowerCase(Locale.ROOT);
         Optional<String> department = employees.lockAndGetDepartment(employee);
@@ -63,10 +68,51 @@ public class ReservationService {
         return ReservationDto.from(reservations.save(Reservation.hold(vehicle, employee, now)));
     }
 
+    /** A reservation can be read by its owner and by operators and admins, like a trip. */
     @Transactional(readOnly = true)
-    public ReservationDto get(Long id) {
-        return ReservationDto.from(reservations.findById(id)
-                .orElseThrow(() -> new NotFoundException("reservation " + id + " not found")));
+    public ReservationDto get(Long id, String employeeEmail, Role role) {
+        Reservation reservation = find(id);
+        if (role != Role.OPERATOR && role != Role.ADMIN) {
+            requireOwner(reservation, employeeEmail);
+        }
+        return ReservationDto.from(reservation);
+    }
+
+    /** The ACTIVE reservation of the employee, so the UI finds it again after a reload. */
+    @Transactional(readOnly = true)
+    public Optional<ReservationDto> active(String employeeEmail) {
+        return reservations.findByEmployeeEmailAndStatus(employeeEmail.trim().toLowerCase(Locale.ROOT),
+                ReservationStatus.ACTIVE).map(ReservationDto::from);
+    }
+
+    /**
+     * The employee gives the scooter back, only their own reservation. It is read again with the scooter locked,
+     * because the trip may have started or the reservation expired in the meantime.
+     */
+    @Transactional
+    public ReservationDto cancel(Long id, String employeeEmail) {
+        Reservation found = find(id);
+        requireOwner(found, employeeEmail);
+        Long vehicleId = found.getVehicle().getId();
+        Vehicle vehicle = vehicles.findWithLockById(vehicleId)
+                .orElseThrow(() -> new NotFoundException("scooter not found"));
+        Reservation active = reservations.findByVehicleIdAndStatus(vehicleId, ReservationStatus.ACTIVE)
+                .filter(reservation -> reservation.getId().equals(id))
+                .orElseThrow(() -> new BusinessRuleException("reservation not active"));
+        active.cancel();
+        vehicle.releaseReservation();
+        return ReservationDto.from(active);
+    }
+
+    private Reservation find(Long id) {
+        return reservations.findById(id)
+                .orElseThrow(() -> new NotFoundException("reservation " + id + " not found"));
+    }
+
+    private static void requireOwner(Reservation reservation, String employeeEmail) {
+        if (!reservation.getEmployeeEmail().equals(employeeEmail.trim().toLowerCase(Locale.ROOT))) {
+            throw new ForbiddenException("not your reservation");
+        }
     }
 
     /**

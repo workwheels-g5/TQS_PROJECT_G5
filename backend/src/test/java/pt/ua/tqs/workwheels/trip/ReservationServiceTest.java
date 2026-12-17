@@ -16,12 +16,16 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 import pt.ua.tqs.workwheels.MutableClock;
 import pt.ua.tqs.workwheels.auth.EmployeeDirectory;
+import pt.ua.tqs.workwheels.auth.Role;
 import pt.ua.tqs.workwheels.common.BusinessRuleException;
+import pt.ua.tqs.workwheels.common.ForbiddenException;
 import pt.ua.tqs.workwheels.common.NotFoundException;
 import pt.ua.tqs.workwheels.hub.Hub;
 import pt.ua.tqs.workwheels.vehicle.Vehicle;
@@ -128,6 +132,21 @@ class ReservationServiceTest {
     }
 
     @Test
+    void atQuarterPastSevenAScooterCanStillBeReserved() {
+        clock.setInstant(Instant.parse("2026-12-01T19:15:00Z"));
+
+        assertThatCode(() -> service.reserve(INES, 1L)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void afterQuarterPastSevenNothingIsReserved() {
+        clock.setInstant(Instant.parse("2026-12-01T19:15:01Z"));
+
+        assertRefused("reservations only until 19:15");
+        verifyNoInteractions(vehicles, trips);
+    }
+
+    @Test
     void anUnknownScooterIsNotFound() {
         when(vehicles.findWithLockById(99L)).thenReturn(Optional.empty());
 
@@ -227,7 +246,123 @@ class ReservationServiceTest {
     void readingAnUnknownReservationIsNotFound() {
         when(reservations.findById(99L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.get(99L)).isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> service.get(99L, INES, Role.EMPLOYEE)).isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
+    void theOwnerCanReadTheReservationWhateverTheCaseOfTheEmail() {
+        inesReservationWithId(5L);
+
+        assertThat(service.get(5L, " Ines@Altamar.example ", Role.EMPLOYEE).employeeEmail()).isEqualTo(INES);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Role.class, names = {"EMPLOYEE", "CLIENT_MANAGER"})
+    void aReservationOfAnotherEmployeeCannotBeRead(Role role) {
+        inesReservationWithId(5L);
+
+        assertThatThrownBy(() -> service.get(5L, "rui@altamar.example", role))
+                .isInstanceOf(ForbiddenException.class)
+                .hasMessage("not your reservation");
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Role.class, names = {"OPERATOR", "ADMIN"})
+    void operatorsAndAdminsCanReadAReservationOfAnotherEmployee(Role role) {
+        inesReservationWithId(5L);
+
+        assertThat(service.get(5L, "op@altamar.example", role).employeeEmail()).isEqualTo(INES);
+    }
+
+    @Test
+    void theActiveReservationOfTheCallerIsReturned() {
+        when(reservations.findByEmployeeEmailAndStatus(INES, ReservationStatus.ACTIVE))
+                .thenReturn(Optional.of(Reservation.hold(scooter, INES, NOW)));
+
+        assertThat(service.active(" Ines@Altamar.example ")).hasValueSatisfying(reservation -> {
+            assertThat(reservation.status()).isEqualTo(ReservationStatus.ACTIVE);
+            assertThat(reservation.vehicleCode()).isEqualTo("SC-001");
+        });
+    }
+
+    @Test
+    void withoutAnActiveReservationNothingIsReturned() {
+        when(reservations.findByEmployeeEmailAndStatus(INES, ReservationStatus.ACTIVE)).thenReturn(Optional.empty());
+
+        assertThat(service.active(INES)).isEmpty();
+    }
+
+    @Test
+    void cancellingFreesTheScooter() {
+        Reservation reservation = activeReservationWithId(5L);
+
+        ReservationDto cancelled = service.cancel(5L, " Ines@Altamar.example ");
+
+        assertThat(cancelled.status()).isEqualTo(ReservationStatus.CANCELLED);
+        assertThat(reservation.getStatus()).isEqualTo(ReservationStatus.CANCELLED);
+        assertThat(scooter.getStatus()).isEqualTo(VehicleStatus.AVAILABLE);
+    }
+
+    @Test
+    void aReservationOfAnotherEmployeeCannotBeCancelled() {
+        Reservation reservation = reservationWithId(5L);
+
+        assertThatThrownBy(() -> service.cancel(5L, "rui@altamar.example"))
+                .isInstanceOf(ForbiddenException.class)
+                .hasMessage("not your reservation");
+        assertThat(reservation.getStatus()).isEqualTo(ReservationStatus.ACTIVE);
+        assertThat(scooter.getStatus()).isEqualTo(VehicleStatus.RESERVED);
+    }
+
+    @Test
+    void aReservationThatEndedWhileWaitingForTheLockCannotBeCancelled() {
+        reservationWithId(5L);
+        when(reservations.findByVehicleIdAndStatus(1L, ReservationStatus.ACTIVE)).thenReturn(Optional.empty());
+
+        assertNotActive();
+    }
+
+    @Test
+    void cancellingAnOldReservationLeavesTheNewOneOfTheSameScooterAlone() {
+        reservationWithId(5L);
+        Reservation newer = Reservation.hold(scooter, "rui@altamar.example", NOW);
+        ReflectionTestUtils.setField(newer, "id", 6L);
+        when(reservations.findByVehicleIdAndStatus(1L, ReservationStatus.ACTIVE)).thenReturn(Optional.of(newer));
+
+        assertNotActive();
+        assertThat(newer.getStatus()).isEqualTo(ReservationStatus.ACTIVE);
+    }
+
+    @Test
+    void cancellingAnUnknownReservationIsNotFound() {
+        when(reservations.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.cancel(99L, INES)).isInstanceOf(NotFoundException.class);
+    }
+
+    private void assertNotActive() {
+        assertThatThrownBy(() -> service.cancel(5L, INES))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessage("reservation not active");
+        assertThat(scooter.getStatus()).isEqualTo(VehicleStatus.RESERVED);
+    }
+
+    private Reservation reservationWithId(Long id) {
+        scooter.reserve();
+        Reservation reservation = Reservation.hold(scooter, INES, NOW);
+        ReflectionTestUtils.setField(reservation, "id", id);
+        when(reservations.findById(id)).thenReturn(Optional.of(reservation));
+        return reservation;
+    }
+
+    private Reservation activeReservationWithId(Long id) {
+        Reservation reservation = reservationWithId(id);
+        when(reservations.findByVehicleIdAndStatus(1L, ReservationStatus.ACTIVE)).thenReturn(Optional.of(reservation));
+        return reservation;
+    }
+
+    private void inesReservationWithId(Long id) {
+        when(reservations.findById(id)).thenReturn(Optional.of(Reservation.hold(scooter, INES, NOW)));
     }
 
     private void assertRefused(String reason) {

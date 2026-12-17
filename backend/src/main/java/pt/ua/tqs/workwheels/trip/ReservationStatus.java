@@ -5,5 +5,7 @@ public enum ReservationStatus {
     /** The employee started the trip in time. */
     FULFILLED,
     /** R6: the trip did not start in time. */
-    EXPIRED
+    EXPIRED,
+    /** The employee gave the scooter back before starting the trip. */
+    CANCELLED
 }

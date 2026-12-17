@@ -9,7 +9,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import pt.ua.tqs.workwheels.auth.EmployeeDirectory;
+import pt.ua.tqs.workwheels.auth.Role;
 import pt.ua.tqs.workwheels.common.BusinessRuleException;
+import pt.ua.tqs.workwheels.common.ForbiddenException;
 import pt.ua.tqs.workwheels.common.NotFoundException;
 import pt.ua.tqs.workwheels.hub.Hub;
 import pt.ua.tqs.workwheels.hub.HubRepository;
@@ -47,12 +49,12 @@ public class TripService {
     }
 
     /**
-     * Starts a trip, on the scooter the employee reserved or without reservation: checklist confirmed (R11), inside
-     * the operating hours (R2), no other active trip or reservation for the employee (R8), a scooter that is free
-     * for them with at least 20 % battery (R5), and a department below its quota (R3).
+     * Starts a trip of the employee of the token, on the scooter they reserved or without reservation: checklist
+     * confirmed (R11), inside the operating hours (R2), no other active trip or reservation for the employee (R8),
+     * a scooter that is free for them with at least 20 % battery (R5), and a department below its quota (R3).
      */
     @Transactional
-    public TripDto start(StartTripRequest request) {
+    public TripDto start(String employeeEmail, StartTripRequest request) {
         if (!request.checklistConfirmed()) {
             throw new BusinessRuleException("safety checklist not confirmed");
         }
@@ -61,7 +63,7 @@ public class TripService {
             throw new BusinessRuleException(OperatingHours.CLOSED_REASON);
         }
 
-        String employee = request.employeeEmail().trim().toLowerCase(Locale.ROOT);
+        String employee = normalise(employeeEmail);
         Optional<String> department = employees.lockAndGetDepartment(employee);
         // The scooter row stays locked until commit, so two employees cannot both take it.
         Vehicle vehicle = vehicles.findWithLockById(request.vehicleId())
@@ -76,12 +78,13 @@ public class TripService {
     }
 
     /**
-     * Ends the trip at a hub with a free slot (R7). At a full hub it is rejected and the nearest hubs with free
-     * space are returned in the problem detail ("nearestHubs").
+     * Ends the trip, only for its owner, at a hub with a free slot (R7). At a full hub it is rejected and the
+     * nearest hubs with free space are returned in the problem detail ("nearestHubs").
      */
     @Transactional
-    public TripDto end(Long tripId, EndTripRequest request) {
+    public TripDto end(Long tripId, String employeeEmail, EndTripRequest request) {
         Trip trip = trips.findWithLockById(tripId).orElseThrow(() -> tripNotFound(tripId));
+        requireOwner(trip, normalise(employeeEmail));
         if (trip.getStatus() != TripStatus.ACTIVE) {
             throw new BusinessRuleException("trip already ended");
         }
@@ -108,9 +111,30 @@ public class TripService {
         return TripDto.from(trip);
     }
 
+    /** A trip can be read by its owner and by operators and admins. */
     @Transactional(readOnly = true)
-    public TripDto get(Long tripId) {
-        return TripDto.from(trips.findById(tripId).orElseThrow(() -> tripNotFound(tripId)));
+    public TripDto get(Long tripId, String employeeEmail, Role role) {
+        Trip trip = trips.findById(tripId).orElseThrow(() -> tripNotFound(tripId));
+        if (role != Role.OPERATOR && role != Role.ADMIN) {
+            requireOwner(trip, normalise(employeeEmail));
+        }
+        return TripDto.from(trip);
+    }
+
+    /** The ACTIVE trip of the employee, so the UI finds it again after a reload. */
+    @Transactional(readOnly = true)
+    public Optional<TripDto> active(String employeeEmail) {
+        return trips.findByEmployeeEmailAndStatus(normalise(employeeEmail), TripStatus.ACTIVE).map(TripDto::from);
+    }
+
+    private static String normalise(String email) {
+        return email.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private static void requireOwner(Trip trip, String employee) {
+        if (!trip.getEmployeeEmail().equals(employee)) {
+            throw new ForbiddenException("not your trip");
+        }
     }
 
     private static NotFoundException tripNotFound(Long tripId) {

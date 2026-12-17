@@ -22,7 +22,7 @@ import pt.ua.tqs.workwheels.vehicle.Vehicle;
 public class Reservation {
 
     /** R6: how long the scooter is held. */
-    static final Duration HOLD = Duration.ofMinutes(10);
+    static final Duration HOLD_DURATION = Duration.ofMinutes(10);
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -54,7 +54,7 @@ public class Reservation {
         this.vehicle = vehicle;
         this.employeeEmail = employeeEmail;
         this.reservedAt = reservedAt;
-        this.expiresAt = reservedAt.plus(HOLD);
+        this.expiresAt = reservedAt.plus(HOLD_DURATION);
         this.status = ReservationStatus.ACTIVE;
     }
 
@@ -80,6 +80,13 @@ public class Reservation {
             throw new IllegalStateException("reservation " + id + " is not active");
         }
         this.status = ReservationStatus.EXPIRED;
+    }
+
+    void cancel() {
+        if (status != ReservationStatus.ACTIVE) {
+            throw new BusinessRuleException("reservation not active");
+        }
+        this.status = ReservationStatus.CANCELLED;
     }
 
     public Long getId() {
