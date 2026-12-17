@@ -3,12 +3,16 @@ import { useNavigate } from 'react-router'
 import { listHubs, type Hub } from '../api/hubs'
 import { cancelReservation, getActiveReservation, reserveScooter, type Reservation } from '../api/reservations'
 import { startTrip } from '../api/trips'
+import { PageHeader } from '../components/PageHeader'
 import { reason } from './reasons'
 import { SafetyChecklist } from './SafetyChecklist'
 import { ScooterPicker } from './ScooterPicker'
 
 /** The backend frees overdue scooters every 10 seconds; after the 10 minutes ask it until the reservation is gone. */
 const EXPIRY_POLL_MS = 5_000
+
+/** R6: how long a reservation lasts, only to draw the countdown bar. */
+const HOLD_SECONDS = 600
 
 const time = new Intl.DateTimeFormat('pt-PT', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Lisbon' })
 
@@ -55,13 +59,13 @@ export function ReservationPage() {
 
   return (
     <>
-      <h1>Reservar</h1>
+      <PageHeader title="Reservar" lead="Guarde uma trotinete por 10 minutos e siga para o hub." />
       {hubsError && <p role="alert">Não foi possível carregar os hubs ({hubsError}).</p>}
       {resume === 'loading' && <p role="status">A procurar a sua reserva…</p>}
       {resume === 'failed' && (
         <>
           <p role="alert">Não foi possível saber se tem uma reserva ativa. Verifique a ligação e tente de novo.</p>
-          <button type="button" onClick={resumeReservation}>
+          <button type="button" className="button button-secondary" onClick={resumeReservation}>
             Tentar de novo
           </button>
         </>
@@ -99,14 +103,19 @@ function ReserveForm({ hubs, onReserved }: { hubs: Hub[]; onReserved: (reservati
   }
 
   return (
-    <form className="form" onSubmit={submit} noValidate aria-labelledby="reserve-scooter">
+    <form className="card form" onSubmit={submit} noValidate aria-labelledby="reserve-scooter">
       <h2 id="reserve-scooter">Reservar uma trotinete</h2>
       <ScooterPicker hubs={hubs} vehicleId={vehicleId} onPick={setVehicleId} onError={setError} />
       {error && <p role="alert">{error}</p>}
       <p id="reserve-hint" className="hint">
         Escolha uma trotinete. Fica guardada para si durante 10 minutos.
       </p>
-      <button type="submit" aria-describedby="reserve-hint" disabled={submitting || vehicleId === null}>
+      <button
+        type="submit"
+        className="button"
+        aria-describedby="reserve-hint"
+        disabled={submitting || vehicleId === null}
+      >
         Reservar
       </button>
     </form>
@@ -168,7 +177,7 @@ function ActiveReservation({ reservation, onExpired, onCancelled }: ActiveReserv
   }
 
   return (
-    <section aria-labelledby="active-reservation">
+    <section className="card" aria-labelledby="active-reservation">
       <h2 id="active-reservation">Reserva ativa</h2>
       <p>
         Trotinete <strong>{reservation.vehicleCode}</strong>, guardada para si até às{' '}
@@ -177,12 +186,17 @@ function ActiveReservation({ reservation, onExpired, onCancelled }: ActiveReserv
       {overdue ? (
         <p>O tempo da reserva terminou.</p>
       ) : (
-        <p>
-          Tempo restante:{' '}
-          <span role="timer" aria-label="Tempo restante">
-            {minutesAndSeconds(secondsLeft)}
+        <div className="countdown">
+          <p>
+            Tempo restante{' '}
+            <span role="timer" aria-label="Tempo restante">
+              {minutesAndSeconds(secondsLeft)}
+            </span>
+          </p>
+          <span className="meter" aria-hidden="true">
+            <span style={{ width: `${Math.min(100, (secondsLeft / HOLD_SECONDS) * 100)}%` }} />
           </span>
-        </p>
+        </div>
       )}
       <form className="form" onSubmit={submit} noValidate>
         <SafetyChecklist onChange={setChecklistConfirmed} />
@@ -190,12 +204,19 @@ function ActiveReservation({ reservation, onExpired, onCancelled }: ActiveReserv
         <p id="ride-hint" className="hint">
           Confirme os três pontos da checklist para iniciar a viagem.
         </p>
-        <button type="submit" aria-describedby="ride-hint" disabled={submitting || !checklistConfirmed}>
-          Iniciar viagem
-        </button>
-        <button type="button" disabled={submitting} onClick={() => void cancel()}>
-          Cancelar reserva
-        </button>
+        <div className="actions">
+          <button
+            type="submit"
+            className="button"
+            aria-describedby="ride-hint"
+            disabled={submitting || !checklistConfirmed}
+          >
+            Iniciar viagem
+          </button>
+          <button type="button" className="button button-secondary" disabled={submitting} onClick={() => void cancel()}>
+            Cancelar reserva
+          </button>
+        </div>
       </form>
     </section>
   )

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { ApiError } from '../api/client'
 import { useAuth } from '../auth/AuthContext'
+import { PageHeader } from '../components/PageHeader'
 
 export function LoginPage() {
   const { login } = useAuth()
@@ -33,8 +34,8 @@ export function LoginPage() {
 
   return (
     <>
-      <h1>Entrar</h1>
-      <form className="form" onSubmit={submit} noValidate>
+      <PageHeader title="Entrar" lead="Use a sua conta da empresa para reservar e viajar." />
+      <form className="card form form-narrow" onSubmit={submit} noValidate>
         <label htmlFor="email">Email da empresa</label>
         <input
           id="email"
@@ -54,7 +55,7 @@ export function LoginPage() {
           onChange={(e) => setPassword(e.target.value)}
         />
         {error && <p role="alert">{error}</p>}
-        <button type="submit" disabled={submitting || !email || !password}>
+        <button type="submit" className="button" disabled={submitting || !email || !password}>
           Entrar
         </button>
       </form>

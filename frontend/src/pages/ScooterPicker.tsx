@@ -43,20 +43,27 @@ export function ScooterPicker({ hubs, vehicleId, onPick, onError }: Props) {
           </option>
         ))}
       </select>
-      {vehicles !== null && vehicles.length === 0 && <p>Não há trotinetes disponíveis neste hub.</p>}
+      {vehicles !== null && vehicles.length === 0 && <p className="note">Não há trotinetes disponíveis neste hub.</p>}
       {vehicles !== null && vehicles.length > 0 && (
-        <fieldset>
+        <fieldset className="options options-grid">
           <legend>Trotinete</legend>
           {vehicles.map((v) => (
-            <label key={v.id}>
+            <label key={v.id} className="option">
               <input
                 type="radio"
                 name="vehicle"
                 value={v.id}
                 checked={vehicleId === v.id}
                 onChange={() => onPick(v.id)}
-              />{' '}
-              {v.code} · {v.batteryLevel} % de bateria
+              />
+              <span className="scooter">
+                <span>
+                  <strong>{v.code}</strong> · {v.batteryLevel} % de bateria
+                </span>
+                <span className="meter" aria-hidden="true">
+                  <span style={{ width: `${v.batteryLevel}%` }} />
+                </span>
+              </span>
             </label>
           ))}
         </fieldset>

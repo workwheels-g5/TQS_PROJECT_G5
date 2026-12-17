@@ -13,12 +13,12 @@ export function SafetyChecklist({ onChange }: { onChange: (confirmed: boolean) =
   }
 
   return (
-    <fieldset>
+    <fieldset className="options">
       <legend>Checklist de segurança</legend>
       {CHECKLIST.map((item) => (
-        <label key={item}>
-          <input type="checkbox" checked={checked.includes(item)} onChange={(e) => toggle(item, e.target.checked)} />{' '}
-          {item}
+        <label key={item} className="option">
+          <input type="checkbox" checked={checked.includes(item)} onChange={(e) => toggle(item, e.target.checked)} />
+          <span>{item}</span>
         </label>
       ))}
     </fieldset>
