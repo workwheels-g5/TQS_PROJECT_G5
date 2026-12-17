@@ -28,7 +28,7 @@ Estado: **Feito** · **Parcial** (em curso, com evidência parcial) · **Por faz
 | T2 | Testes unitários da lógica de negócio | E | Parcial | [HubServiceTest](../../backend/src/test/java/pt/ua/tqs/workwheels/hub/HubServiceTest.java) |
 | T3 | Testes de integração, separados | E | Parcial | [HubApiIT](../../backend/src/test/java/pt/ua/tqs/workwheels/hub/HubApiIT.java), failsafe no [pom.xml](../../backend/pom.xml) |
 | T4 | Testes end-to-end da UI web | E | Parcial | Playwright em [e2e/](../../e2e/) com workflow próprio [e2e.yml](../../.github/workflows/e2e.yml) (SCRUM-49); o fluxo reservar → viagem entra com a SCRUM-30 e a SCRUM-31 |
-| T5 | SLOs verificados por teste de carga k6 | E | Parcial | SLOs na [Especificação do Produto](../product-specification/product-specification.md); k6 na SCRUM-48 |
+| T5 | SLOs verificados por teste de carga k6 | E | Parcial | SCRUM-48: [teste k6 local concluído](../../performance/README.md); validação na VM pendente |
 | T6 | Test-driven development | V | Por fazer | Commits *test first* a acumular nas stories de regras de negócio (ver 5.2) |
 | T7 | Pairwise testing | V | Não adotado | |
 | T8 | Verificações automáticas de acessibilidade | V | Feito | axe (WCAG 2.1 AA) nas páginas principais, em modo claro e escuro, em [accessibility.spec.ts](../../e2e/tests/accessibility.spec.ts) (SCRUM-59); encontrou contraste insuficiente no modo escuro, corrigido no mesmo PR |
@@ -194,7 +194,7 @@ Não usado: as imagens são construídas na própria VM a partir do `main`.
 | Integração | Spring Boot Test, Testcontainers | Cada push (failsafe) | `./mvnw verify` |
 | Aceitação (BDD) | Cucumber + MockMvc | Cada push (failsafe) | `./mvnw verify` |
 | E2E | Playwright | Workflow próprio: nightly no `main`, manual e nos PRs que mudam `e2e/` | Relatório HTML como artefacto do workflow |
-| Carga | k6 com thresholds dos SLOs | Antes de cada release, contra a VM | a definir na SCRUM-48 |
+| Carga | k6 com thresholds dos SLOs | Antes de cada release, contra a VM | [performance/load.js](../../performance/load.js) |
 
 - Os testes unitários, de integração e de aceitação correm em cada push e fazem parte do job *Backend*, que é obrigatório para o merge: um teste a falhar bloqueia o PR.
 - BDD nas stories core (5.3); TDD nas regras de negócio críticas (5.2).
@@ -221,7 +221,7 @@ Não usado: as imagens são construídas na própria VM a partir do `main`.
 
 ### 5.4 Testes não funcionais
 
-- **Desempenho:** k6 no fluxo crítico "ver disponibilidade → reservar → iniciar viagem", com thresholds iguais aos SLOs da [Especificação do Produto](../product-specification/product-specification.md) (latência p95 e taxa de erros); o teste falha se um threshold falhar (SCRUM-48). Os resultados ficam ligados neste manual.
+- **Desempenho:** k6 no fluxo crítico "ver disponibilidade → reservar → iniciar viagem", com thresholds iguais aos SLOs da [Especificação do Produto](../product-specification/product-specification.md) (latência p95 e taxa de erros); o teste falha se um threshold falhar (SCRUM-48). Os resultados do teste local com 50 utilizadores estão documentados no [relatório k6](../../performance/README.md). Todos os thresholds passaram; a validação na VM permanece pendente.
 - **Acessibilidade:** axe nas páginas principais, dentro do workflow E2E (SCRUM-59).
 
 ### 5.5 Outras técnicas de teste

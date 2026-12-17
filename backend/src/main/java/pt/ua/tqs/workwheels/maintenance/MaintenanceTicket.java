@@ -15,6 +15,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import pt.ua.tqs.workwheels.common.BusinessRuleException;
 import pt.ua.tqs.workwheels.vehicle.Vehicle;
 
 @Entity
@@ -45,6 +46,18 @@ public class MaintenanceTicket {
 
     @Column(name = "due_at", nullable = false)
     private Instant dueAt;
+
+    @Column(name = "closed_at")
+    private Instant closedAt;
+
+    @Column(length = 255)
+    private String intervention;
+
+    @Column(name = "assigned_to")
+    private String assignedTo;
+
+    @Column(name = "assigned_at")
+    private Instant assignedAt;
 
     protected MaintenanceTicket() {
         // Required by JPA
@@ -78,6 +91,33 @@ public class MaintenanceTicket {
                 vehicle, reason, priority, openedAt);
     }
 
+    /**
+     * SCRUM-37: the technician closes the ticket with the intervention made.
+     * The repair time for the KPIs is closedAt - openedAt.
+     */
+    public void close(String intervention, Instant closedAt) {
+        if (status != MaintenanceStatus.OPEN) {
+            throw new BusinessRuleException("ticket already closed");
+        }
+        this.intervention = Objects.requireNonNull(intervention);
+        this.closedAt = Objects.requireNonNull(closedAt);
+        this.status = MaintenanceStatus.CLOSED;
+    }
+
+    /** SCRUM-36: an open ticket is overdue once its SLA deadline has passed (R12). */
+    public boolean isOverdueAt(Instant now) {
+        return status == MaintenanceStatus.OPEN && now.isAfter(dueAt);
+    }
+
+    /** SCRUM-36: the ticket is given to a technician; while it is open it can be handed to another one. */
+    public void assignTo(String technicianEmail, Instant at) {
+        if (status != MaintenanceStatus.OPEN) {
+            throw new BusinessRuleException("ticket already closed");
+        }
+        this.assignedTo = Objects.requireNonNull(technicianEmail);
+        this.assignedAt = Objects.requireNonNull(at);
+    }
+
     public Long getId() {
         return id;
     }
@@ -104,5 +144,21 @@ public class MaintenanceTicket {
 
     public Instant getDueAt() {
         return dueAt;
+    }
+
+    public Instant getClosedAt() {
+        return closedAt;
+    }
+
+    public String getIntervention() {
+        return intervention;
+    }
+
+    public String getAssignedTo() {
+        return assignedTo;
+    }
+
+    public Instant getAssignedAt() {
+        return assignedAt;
     }
 }
