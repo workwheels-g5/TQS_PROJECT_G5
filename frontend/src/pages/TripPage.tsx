@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { ApiError } from '../api/client'
 import { listHubs, type Hub } from '../api/hubs'
-import { activeTripStore, endTrip, getTrip, startTrip, type NearbyHub, type Trip } from '../api/trips'
+import { endTrip, getActiveTrip, startTrip, type NearbyHub, type Trip } from '../api/trips'
 import { listAvailableVehicles, type Vehicle } from '../api/vehicles'
 
 /** The backend's reasons (problem detail) in words for the employee. */
@@ -12,6 +12,7 @@ const REASONS: Record<string, string> = {
   'scooter not available': 'Esta trotinete já não está disponível. Escolha outra.',
   'employee already has an active trip': 'Já tem uma viagem ativa.',
   'trip already ended': 'Esta viagem já tinha terminado.',
+  'not your trip': 'Esta viagem não é sua.',
 }
 
 function reason(e: unknown, fallback: string): string {
@@ -21,35 +22,22 @@ function reason(e: unknown, fallback: string): string {
 
 const time = new Intl.DateTimeFormat('pt-PT', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Lisbon' })
 
-/** SCRUM-31: start a trip (without reservation) and end it at a hub with free space. */
+/** SCRUM-31: start a trip (without reservation) and end it at a hub with free space; SCRUM-192: of the logged-in employee. */
 export function TripPage() {
   const [hubs, setHubs] = useState<Hub[]>([])
   const [hubsError, setHubsError] = useState<string | null>(null)
   const [trip, setTrip] = useState<Trip | null>(null)
-  // Recovering the trip remembered in the tab: while loading or after a failure, no new trip can be started.
-  const [resume, setResume] = useState<'loading' | 'failed' | 'done'>(() =>
-    activeTripStore.get() ? 'loading' : 'done',
-  )
+  // Asking the backend for the employee's active trip: while loading or after a failure, no new trip can be started.
+  const [resume, setResume] = useState<'loading' | 'failed' | 'done'>('loading')
 
   const resumeTrip = useCallback(() => {
-    const activeId = activeTripStore.get()
-    if (!activeId) return
     setResume('loading')
-    getTrip(activeId)
+    getActiveTrip()
       .then((found) => {
-        if (found.status === 'ACTIVE') setTrip(found)
-        else activeTripStore.set(null)
+        if (found) setTrip(found)
         setResume('done')
       })
-      .catch((e: unknown) => {
-        // Only a trip the backend does not know is forgotten; on any other error (e.g. no network) it is kept.
-        if (e instanceof ApiError && e.status === 404) {
-          activeTripStore.set(null)
-          setResume('done')
-        } else {
-          setResume('failed')
-        }
-      })
+      .catch(() => setResume('failed'))
   }, [])
 
   useEffect(() => {
@@ -60,16 +48,6 @@ export function TripPage() {
   }, [resumeTrip])
 
   const hubName = (code: string | null) => hubs.find((h) => h.code === code)?.name ?? code ?? '—'
-
-  function started(newTrip: Trip) {
-    activeTripStore.set(newTrip.id)
-    setTrip(newTrip)
-  }
-
-  function ended(endedTrip: Trip) {
-    activeTripStore.set(null)
-    setTrip(endedTrip)
-  }
 
   return (
     <>
@@ -84,8 +62,8 @@ export function TripPage() {
           </button>
         </>
       )}
-      {resume === 'done' && trip === null && <StartTripForm hubs={hubs} onStarted={started} />}
-      {trip?.status === 'ACTIVE' && <ActiveTrip trip={trip} hubs={hubs} hubName={hubName} onEnded={ended} />}
+      {resume === 'done' && trip === null && <StartTripForm hubs={hubs} onStarted={setTrip} />}
+      {trip?.status === 'ACTIVE' && <ActiveTrip trip={trip} hubs={hubs} hubName={hubName} onEnded={setTrip} />}
       {trip?.status === 'COMPLETED' && (
         <section aria-labelledby="trip-ended">
           <h2 id="trip-ended">Viagem terminada</h2>
@@ -116,7 +94,6 @@ const CHECKLIST = [
 type CheckId = (typeof CHECKLIST)[number]['id']
 
 function StartTripForm({ hubs, onStarted }: { hubs: Hub[]; onStarted: (trip: Trip) => void }) {
-  const [email, setEmail] = useState('')
   const [hubId, setHubId] = useState('')
   const [vehicles, setVehicles] = useState<Vehicle[] | null>(null)
   const [vehicleId, setVehicleId] = useState<number | null>(null)
@@ -145,7 +122,7 @@ function StartTripForm({ hubs, onStarted }: { hubs: Hub[]; onStarted: (trip: Tri
     setError(null)
     setSubmitting(true)
     try {
-      onStarted(await startTrip(email, vehicleId, checklistConfirmed))
+      onStarted(await startTrip(vehicleId, checklistConfirmed))
     } catch (e) {
       setError(reason(e, 'Não foi possível iniciar a viagem'))
     } finally {
@@ -156,15 +133,6 @@ function StartTripForm({ hubs, onStarted }: { hubs: Hub[]; onStarted: (trip: Tri
   return (
     <form className="form" onSubmit={submit} noValidate aria-labelledby="start-trip">
       <h2 id="start-trip">Iniciar uma viagem</h2>
-      <label htmlFor="trip-email">Email da empresa</label>
-      <input
-        id="trip-email"
-        type="email"
-        autoComplete="email"
-        required
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-      />
       <label htmlFor="trip-hub">Hub onde está</label>
       <select id="trip-hub" value={hubId} onChange={(e) => void chooseHub(e.target.value)}>
         <option value="">Escolha um hub</option>
@@ -212,7 +180,7 @@ function StartTripForm({ hubs, onStarted }: { hubs: Hub[]; onStarted: (trip: Tri
       <button
         type="submit"
         aria-describedby="start-hint"
-        disabled={submitting || !email || vehicleId === null || !checklistConfirmed}
+        disabled={submitting || vehicleId === null || !checklistConfirmed}
       >
         Iniciar viagem
       </button>

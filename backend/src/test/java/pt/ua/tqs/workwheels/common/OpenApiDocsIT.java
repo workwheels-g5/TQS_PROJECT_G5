@@ -1,6 +1,7 @@
 package pt.ua.tqs.workwheels.common;
 
 import static org.hamcrest.Matchers.hasKey;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
@@ -42,6 +43,7 @@ class OpenApiDocsIT {
                 .andExpect(jsonPath("$.paths", hasKey("/api/trips")))
                 .andExpect(jsonPath("$.paths", hasKey("/api/trips/{id}")))
                 .andExpect(jsonPath("$.paths", hasKey("/api/trips/{id}/end")))
+                .andExpect(jsonPath("$.paths", hasKey("/api/trips/active")))
                 .andExpect(jsonPath("$.paths", hasKey("/api/reservations")))
                 .andExpect(jsonPath("$.paths", hasKey("/api/reservations/{id}")))
                 .andExpect(jsonPath("$.paths", hasKey("/api/auth/register")))
@@ -53,6 +55,46 @@ class OpenApiDocsIT {
         mvc.perform(get("/api/docs"))
                 .andExpect(jsonPath("$.paths['/api/trips/{id}/end'].post.summary").value("End a trip at a hub"))
                 .andExpect(jsonPath("$.paths['/api/trips/{id}/end'].post.responses", hasKey("409")));
+    }
+
+    @Test
+    void theActiveTripDocumentsBothTheTripAndTheEmptyAnswer() throws Exception {
+        String responses = "$.paths['/api/trips/active'].get.responses";
+        mvc.perform(get("/api/docs"))
+                .andExpect(jsonPath(responses, hasKey("200")))
+                .andExpect(jsonPath(responses + "['204']", not(hasKey("content"))));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"/api/trips, post", "/api/trips/active, get", "/api/trips/{id}, get", "/api/trips/{id}/end, post"})
+    void tripOperationsDocumentTheTokenAndThe401(String path, String method) throws Exception {
+        String operation = "$.paths['" + path + "']." + method;
+        mvc.perform(get("/api/docs"))
+                .andExpect(jsonPath(operation + ".security[0]", hasKey("bearerAuth")))
+                .andExpect(jsonPath(operation + ".responses", hasKey("401")));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"/api/trips/{id}, get", "/api/trips/{id}/end, post"})
+    void operationsOnOneTripDocumentTheNotYourTripRefusal(String path, String method) throws Exception {
+        mvc.perform(get("/api/docs"))
+                .andExpect(jsonPath("$.paths['" + path + "']." + method + ".responses", hasKey("403")));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"/api/reservations, post", "/api/reservations/{id}, get"})
+    void reservationOperationsDocumentTheTokenAndThe401(String path, String method) throws Exception {
+        String operation = "$.paths['" + path + "']." + method;
+        mvc.perform(get("/api/docs"))
+                .andExpect(jsonPath(operation + ".security[0]", hasKey("bearerAuth")))
+                .andExpect(jsonPath(operation + ".responses", hasKey("401")));
+    }
+
+    @Test
+    void onlyReadingAReservationDocumentsTheNotYourReservationRefusal() throws Exception {
+        mvc.perform(get("/api/docs"))
+                .andExpect(jsonPath("$.paths['/api/reservations/{id}'].get.responses", hasKey("403")))
+                .andExpect(jsonPath("$.paths['/api/reservations'].post.responses", not(hasKey("403"))));
     }
 
     @Test

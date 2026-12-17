@@ -10,6 +10,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import static org.mockito.ArgumentMatchers.any;
 import org.mockito.Mock;
 import static org.mockito.Mockito.doThrow;
@@ -22,7 +24,9 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import pt.ua.tqs.workwheels.MutableClock;
 import pt.ua.tqs.workwheels.auth.EmployeeDirectory;
+import pt.ua.tqs.workwheels.auth.Role;
 import pt.ua.tqs.workwheels.common.BusinessRuleException;
+import pt.ua.tqs.workwheels.common.ForbiddenException;
 import pt.ua.tqs.workwheels.common.NotFoundException;
 import pt.ua.tqs.workwheels.hub.Hub;
 import pt.ua.tqs.workwheels.hub.HubRepository;
@@ -37,6 +41,7 @@ import pt.ua.tqs.workwheels.vehicle.VehicleStatus;
 class TripServiceTest {
 
     private static final String ANA = "ana@altamar.example";
+    private static final String RUI = "rui@altamar.example";
 
     @Mock
     private TripRepository trips;
@@ -82,7 +87,7 @@ class TripServiceTest {
         when(trips.existsByEmployeeEmailAndStatus(ANA, TripStatus.ACTIVE)).thenReturn(false);
         when(trips.save(any(Trip.class))).thenAnswer(call -> call.getArgument(0));
 
-        TripDto trip = service.start(new StartTripRequest(ANA, 1L, true));
+        TripDto trip = service.start(ANA, new StartTripRequest(1L, true));
 
         assertThat(trip.status()).isEqualTo(TripStatus.ACTIVE);
         assertThat(trip.vehicleCode()).isEqualTo("SC-001");
@@ -96,14 +101,14 @@ class TripServiceTest {
         when(vehicles.findWithLockById(1L)).thenReturn(Optional.of(scooter));
         when(trips.existsByEmployeeEmailAndStatus(ANA, TripStatus.ACTIVE)).thenReturn(true);
 
-        assertThatThrownBy(() -> service.start(new StartTripRequest("  Ana@Altamar.example ", 1L, true)))
+        assertThatThrownBy(() -> service.start("  Ana@Altamar.example ", new StartTripRequest(1L, true)))
                 .isInstanceOf(BusinessRuleException.class)
                 .hasMessage("employee already has an active trip");
     }
 
     @Test
     void withoutTheSafetyChecklistTheTripDoesNotStart() {
-        assertThatThrownBy(() -> service.start(new StartTripRequest(ANA, 1L, false)))
+        assertThatThrownBy(() -> service.start(ANA, new StartTripRequest(1L, false)))
                 .isInstanceOf(BusinessRuleException.class)
                 .hasMessage("safety checklist not confirmed");
 
@@ -114,7 +119,7 @@ class TripServiceTest {
     void outsideOperatingHoursTheTripDoesNotStart() {
         clock.setInstant(Instant.parse("2026-12-01T20:30:00Z"));
 
-        assertThatThrownBy(() -> service.start(new StartTripRequest(ANA, 1L, true)))
+        assertThatThrownBy(() -> service.start(ANA, new StartTripRequest(1L, true)))
                 .isInstanceOf(BusinessRuleException.class)
                 .hasMessage("outside operating hours (07:00-20:00)");
 
@@ -126,7 +131,7 @@ class TripServiceTest {
         when(vehicles.findWithLockById(1L)).thenReturn(Optional.of(scooter));
         when(trips.existsByEmployeeEmailAndStatus(ANA, TripStatus.ACTIVE)).thenReturn(true);
 
-        assertThatThrownBy(() -> service.start(new StartTripRequest(ANA, 1L, true)))
+        assertThatThrownBy(() -> service.start(ANA, new StartTripRequest(1L, true)))
                 .isInstanceOf(BusinessRuleException.class)
                 .hasMessage("employee already has an active trip");
 
@@ -141,7 +146,7 @@ class TripServiceTest {
         doThrow(new BusinessRuleException("department quota")).when(reservations)
                 .claimForTrip(scooter, ANA, Optional.of("Logística"), MutableClock.DEFAULT_NOW);
 
-        assertThatThrownBy(() -> service.start(new StartTripRequest(ANA, 1L, true)))
+        assertThatThrownBy(() -> service.start(ANA, new StartTripRequest(1L, true)))
                 .isInstanceOf(BusinessRuleException.class)
                 .hasMessage("department quota");
 
@@ -154,7 +159,7 @@ class TripServiceTest {
         scooter.recordTelemetry(MutableClock.DEFAULT_NOW, 19, true, null, null, 0);
         when(vehicles.findWithLockById(1L)).thenReturn(Optional.of(scooter));
 
-        assertThatThrownBy(() -> service.start(new StartTripRequest(ANA, 1L, true)))
+        assertThatThrownBy(() -> service.start(ANA, new StartTripRequest(1L, true)))
                 .isInstanceOf(BusinessRuleException.class)
                 .hasMessage("battery below 20 %");
 
@@ -165,7 +170,7 @@ class TripServiceTest {
     void anUnknownScooterIsNotFound() {
         when(vehicles.findWithLockById(99L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.start(new StartTripRequest(ANA, 99L, true)))
+        assertThatThrownBy(() -> service.start(ANA, new StartTripRequest(99L, true)))
                 .isInstanceOf(NotFoundException.class);
     }
 
@@ -178,7 +183,7 @@ class TripServiceTest {
         when(vehicles.countByHub(production)).thenReturn(14L);
         when(vehicles.findWithLockById(1L)).thenReturn(Optional.of(scooter));
         clock.setInstant(MutableClock.DEFAULT_NOW.plusSeconds(420));
-        TripDto ended = service.end(7L, new EndTripRequest(3L));
+        TripDto ended = service.end(7L, ANA, new EndTripRequest(3L));
 
         assertThat(ended.status()).isEqualTo(TripStatus.COMPLETED);
         assertThat(ended.endHubCode()).isEqualTo("PROD");
@@ -200,7 +205,7 @@ class TripServiceTest {
         when(hubService.nearestWithFreeSpace(production, TripService.NEAREST_HUBS))
                 .thenReturn(nearest);
 
-        assertThatThrownBy(() -> service.end(7L, new EndTripRequest(3L)))
+        assertThatThrownBy(() -> service.end(7L, ANA, new EndTripRequest(3L)))
                 .isInstanceOf(BusinessRuleException.class)
                 .hasMessage("hub full")
                 .extracting(e -> ((BusinessRuleException) e).getProperties())
@@ -217,7 +222,7 @@ class TripServiceTest {
 
         when(trips.findWithLockById(7L)).thenReturn(Optional.of(trip));
 
-        assertThatThrownBy(() -> service.end(7L, new EndTripRequest(3L)))
+        assertThatThrownBy(() -> service.end(7L, ANA, new EndTripRequest(3L)))
                 .isInstanceOf(BusinessRuleException.class)
                 .hasMessage("trip already ended");
 
@@ -228,7 +233,7 @@ class TripServiceTest {
     void endingAnUnknownTripIsNotFound() {
         when(trips.findWithLockById(99L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.end(99L, new EndTripRequest(3L)))
+        assertThatThrownBy(() -> service.end(99L, ANA, new EndTripRequest(3L)))
                 .isInstanceOf(NotFoundException.class);
     }
 
@@ -237,7 +242,7 @@ class TripServiceTest {
         when(trips.findWithLockById(7L)).thenReturn(Optional.of(activeTrip()));
         when(hubs.findWithLockById(99L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.end(7L, new EndTripRequest(99L)))
+        assertThatThrownBy(() -> service.end(7L, ANA, new EndTripRequest(99L)))
                 .isInstanceOf(NotFoundException.class);
     }
 
@@ -245,7 +250,7 @@ class TripServiceTest {
     void readingAnUnknownTripIsNotFound() {
         when(trips.findById(99L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.get(99L))
+        assertThatThrownBy(() -> service.get(99L, ANA, Role.EMPLOYEE))
                 .isInstanceOf(NotFoundException.class);
     }
 
@@ -253,7 +258,7 @@ class TripServiceTest {
     void readingATripReturnsIt() {
         when(trips.findById(7L)).thenReturn(Optional.of(activeTrip()));
 
-        assertThat(service.get(7L).employeeEmail()).isEqualTo(ANA);
+        assertThat(service.get(7L, ANA, Role.EMPLOYEE).employeeEmail()).isEqualTo(ANA);
     }
 
     @Test
@@ -264,13 +269,81 @@ class TripServiceTest {
         when(vehicles.countByHub(production)).thenReturn(14L);
         when(vehicles.findWithLockById(1L)).thenReturn(Optional.of(scooter));
         when(maintenanceService.hasOpenTicket(scooter.getId())).thenReturn(true);
-        TripDto ended = service.end(7L, new EndTripRequest(3L));
+        TripDto ended = service.end(7L, ANA, new EndTripRequest(3L));
 
         verify(maintenanceService).hasOpenTicket(scooter.getId());
 
         assertThat(ended.status()).isEqualTo(TripStatus.COMPLETED);
         assertThat(scooter.getStatus()).isEqualTo(VehicleStatus.MAINTENANCE);
         assertThat(scooter.getHub()).isSameAs(production);
+    }
+
+    @Test
+    void endingATripOfAnotherEmployeeIsForbiddenAndChangesNothing() {
+        Trip trip = activeTrip();
+        when(trips.findWithLockById(7L)).thenReturn(Optional.of(trip));
+
+        assertThatThrownBy(() -> service.end(7L, RUI, new EndTripRequest(3L)))
+                .isInstanceOf(ForbiddenException.class)
+                .hasMessage("not your trip");
+
+        assertThat(trip.getStatus()).isEqualTo(TripStatus.ACTIVE);
+        assertThat(scooter.getStatus()).isEqualTo(VehicleStatus.IN_USE);
+        verifyNoInteractions(hubs);
+    }
+
+    @Test
+    void theOwnerIsComparedWithoutCaseOrSpacesWhenEnding() {
+        when(trips.findWithLockById(7L)).thenReturn(Optional.of(activeTrip()));
+        when(hubs.findWithLockById(3L)).thenReturn(Optional.of(production));
+        when(vehicles.countByHub(production)).thenReturn(14L);
+        when(vehicles.findWithLockById(1L)).thenReturn(Optional.of(scooter));
+
+        TripDto ended = service.end(7L, " ANA@altamar.example ", new EndTripRequest(3L));
+
+        assertThat(ended.status()).isEqualTo(TripStatus.COMPLETED);
+    }
+
+    @Test
+    void anEmployeeCannotReadATripOfAnotherEmployee() {
+        when(trips.findById(7L)).thenReturn(Optional.of(activeTrip()));
+
+        assertThatThrownBy(() -> service.get(7L, RUI, Role.EMPLOYEE))
+                .isInstanceOf(ForbiddenException.class)
+                .hasMessage("not your trip");
+    }
+
+    @Test
+    void aClientManagerCannotReadATripOfAnotherEmployee() {
+        when(trips.findById(7L)).thenReturn(Optional.of(activeTrip()));
+
+        assertThatThrownBy(() -> service.get(7L, RUI, Role.CLIENT_MANAGER))
+                .isInstanceOf(ForbiddenException.class);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Role.class, names = {"OPERATOR", "ADMIN"})
+    void operatorsAndAdminsCanReadATripOfAnotherEmployee(Role role) {
+        when(trips.findById(7L)).thenReturn(Optional.of(activeTrip()));
+
+        assertThat(service.get(7L, RUI, role).employeeEmail()).isEqualTo(ANA);
+    }
+
+    @Test
+    void theActiveTripOfTheCallerIsReturned() {
+        when(trips.findByEmployeeEmailAndStatus(ANA, TripStatus.ACTIVE)).thenReturn(Optional.of(activeTrip()));
+
+        assertThat(service.active("  Ana@Altamar.example ")).hasValueSatisfying(trip -> {
+            assertThat(trip.status()).isEqualTo(TripStatus.ACTIVE);
+            assertThat(trip.employeeEmail()).isEqualTo(ANA);
+        });
+    }
+
+    @Test
+    void withoutAnActiveTripNothingIsReturned() {
+        when(trips.findByEmployeeEmailAndStatus(ANA, TripStatus.ACTIVE)).thenReturn(Optional.empty());
+
+        assertThat(service.active(ANA)).isEmpty();
     }
 
     private Trip activeTrip() {

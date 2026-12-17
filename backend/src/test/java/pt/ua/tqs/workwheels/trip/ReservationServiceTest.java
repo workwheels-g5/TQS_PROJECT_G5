@@ -16,12 +16,16 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 import pt.ua.tqs.workwheels.MutableClock;
 import pt.ua.tqs.workwheels.auth.EmployeeDirectory;
+import pt.ua.tqs.workwheels.auth.Role;
 import pt.ua.tqs.workwheels.common.BusinessRuleException;
+import pt.ua.tqs.workwheels.common.ForbiddenException;
 import pt.ua.tqs.workwheels.common.NotFoundException;
 import pt.ua.tqs.workwheels.hub.Hub;
 import pt.ua.tqs.workwheels.vehicle.Vehicle;
@@ -227,7 +231,36 @@ class ReservationServiceTest {
     void readingAnUnknownReservationIsNotFound() {
         when(reservations.findById(99L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.get(99L)).isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> service.get(99L, INES, Role.EMPLOYEE)).isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
+    void theOwnerCanReadTheReservationWhateverTheCaseOfTheEmail() {
+        inesReservationWithId(5L);
+
+        assertThat(service.get(5L, " Ines@Altamar.example ", Role.EMPLOYEE).employeeEmail()).isEqualTo(INES);
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Role.class, names = {"EMPLOYEE", "CLIENT_MANAGER"})
+    void aReservationOfAnotherEmployeeCannotBeRead(Role role) {
+        inesReservationWithId(5L);
+
+        assertThatThrownBy(() -> service.get(5L, "rui@altamar.example", role))
+                .isInstanceOf(ForbiddenException.class)
+                .hasMessage("not your reservation");
+    }
+
+    @ParameterizedTest
+    @EnumSource(value = Role.class, names = {"OPERATOR", "ADMIN"})
+    void operatorsAndAdminsCanReadAReservationOfAnotherEmployee(Role role) {
+        inesReservationWithId(5L);
+
+        assertThat(service.get(5L, "op@altamar.example", role).employeeEmail()).isEqualTo(INES);
+    }
+
+    private void inesReservationWithId(Long id) {
+        when(reservations.findById(id)).thenReturn(Optional.of(Reservation.hold(scooter, INES, NOW)));
     }
 
     private void assertRefused(String reason) {
