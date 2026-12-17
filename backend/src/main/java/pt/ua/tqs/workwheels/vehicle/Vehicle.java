@@ -149,6 +149,19 @@ public class Vehicle {
         return true;
     }
 
+    /**
+     * Its maintenance ticket was closed (SCRUM-37): a scooter in MAINTENANCE is AVAILABLE again at its hub.
+     * A scooter still in use cannot come back yet: its maintenance waits for the end of the trip.
+     */
+    public void returnToFleet() {
+        if (status == VehicleStatus.IN_USE) {
+            throw new BusinessRuleException("scooter still in use");
+        }
+        if (status == VehicleStatus.MAINTENANCE) {
+            this.status = VehicleStatus.AVAILABLE;
+        }
+    }
+
 
     /** Starts a ride (R5): the scooter must be AVAILABLE with at least 20 % battery; it leaves its hub. */
     public void startRide() {
