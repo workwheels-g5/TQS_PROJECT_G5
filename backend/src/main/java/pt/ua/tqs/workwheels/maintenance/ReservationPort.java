@@ -8,7 +8,7 @@ public interface ReservationPort {
 
     /**
      * A scooter reserved before its fault went to maintenance, so the reservation no longer gives it to the
-     * employee: when its ticket is closed, an ACTIVE reservation of the scooter ends (R6, R8).
+     * employee: when its ticket is closed, an ACTIVE reservation of the scooter is cancelled (R6, R8).
      */
     void endActiveReservationOf(Long vehicleId);
 }

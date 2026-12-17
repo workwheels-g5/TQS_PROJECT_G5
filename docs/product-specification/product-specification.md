@@ -77,7 +77,7 @@ Na visão do produto, a gestora do cliente altera os valores no backoffice (SCRU
 | R9 | Velocidade máxima dentro do complexo; excesso gera alerta para a gestora | 15 km/h | Parcial: a velocidade chega pela telemetria e fica guardada, mas não gera alerta |
 | R10 | Bateria abaixo do limiar ou falha reportada → trotinete passa a manutenção e é aberto um ticket | < 10 % ou evento `FAULT` | Feito. Se a trotinete estiver em viagem, só passa a manutenção quando a viagem termina |
 | R11 | Antes de iniciar, o colaborador confirma a checklist de segurança (capacete, travões, uma pessoa por trotinete) | Obrigatório | Feito |
-| R12 | Prazo de resolução de um ticket de manutenção (SLA) | 24 h (crítico: 4 h) | Parcial: o ticket automático é crítico e fica com o prazo de 4 h; não há ainda atribuição, fecho nem tickets normais |
+| R12 | Prazo de resolução de um ticket de manutenção (SLA) | 24 h (crítico: 4 h) | Feito. O ticket automático é crítico (4 h); o operador abre tickets à mão, normais (24 h) ou críticos (4 h), atribui-os a um técnico e fecha-os com a intervenção feita. A lista mostra primeiro os que têm menos tempo e assinala os atrasados |
 | R13 | Disponibilidade mínima da frota (SLA) | 90 % das trotinetes do plano operacionais | Futuro |
 
 As regras R9 e R11 inspiram-se no debate público sobre trotinetes partilhadas nas cidades portuguesas (limites de velocidade, um só ocupante, capacete); são tratadas como requisitos do produto.
@@ -102,7 +102,7 @@ As regras R9 e R11 inspiram-se no debate público sobre trotinetes partilhadas n
                            └── abater ──► RETIRADA
 ```
 
-**Versão 1.0:** estão feitos o registo, a reserva, a viagem e a passagem automática a manutenção. Fechar o ticket, abater a trotinete e pô-la em manutenção à mão são *Futuro* (SCRUM-28, SCRUM-37).
+**Versão 1.0:** estão feitos o registo, a reserva, a viagem, a passagem a manutenção (automática ou por um ticket que o operador abre, SCRUM-35 e SCRUM-36) e o fecho do ticket, que devolve a trotinete à frota (SCRUM-37). Uma trotinete em viagem só passa a manutenção quando a viagem termina, e o seu ticket só pode ser fechado depois. Abater a trotinete é *Futuro* (SCRUM-28).
 
 ## 3. Atores e personas
 
@@ -114,7 +114,7 @@ As regras R9 e R11 inspiram-se no debate público sobre trotinetes partilhadas n
 | Administrador da plataforma | Gerir contas e papéis, acompanhar a saúde da plataforma |
 | Sistemas externos | Stripe (modo de teste), simulador de telemetria (MQTT) |
 
-Os quatro atores humanos correspondem aos papéis `EMPLOYEE`, `OPERATOR`, `CLIENT_MANAGER` e `ADMIN`. Uma conta nova é sempre `EMPLOYEE`; só um `ADMIN` muda o papel de outra conta. Na versão 1.0 a interface web serve o colaborador; o registo de contas e o trabalho do operador e do administrador (hubs, trotinetes, papéis) fazem-se pela API, e a gestora do cliente ainda não tem funcionalidades próprias.
+Os quatro atores humanos correspondem aos papéis `EMPLOYEE`, `OPERATOR`, `CLIENT_MANAGER` e `ADMIN`. Uma conta nova é sempre `EMPLOYEE`; só um `ADMIN` muda o papel de outra conta. Na versão 1.0 a interface web serve o colaborador; o registo de contas e o trabalho do operador e do administrador (hubs, trotinetes, tickets de manutenção, papéis) fazem-se pela API, e a gestora do cliente ainda não tem funcionalidades próprias.
 
 | Persona | Papel | Objetivo principal | Frustração atual |
 |---|---|---|---|
@@ -129,7 +129,7 @@ Entre parênteses, o que a versão 1.0 já cobre.
 
 1. **Viagem imediata** — Carlos chega ao hub do Armazém A, vê três trotinetes com bateria acima de 20 %, confirma a checklist de segurança e inicia a viagem. Termina no hub da Produção. O dashboard mostra 7 min e o custo imputado à Logística. *(Feito, com a duração no fim da viagem; o custo é Futuro.)*
 2. **Reserva** — Inês reserva uma trotinete na Portaria às 08:50 para as rondas. Se não a levantar em 10 min, a reserva expira e a trotinete volta a ficar disponível. Também a pode cancelar antes. *(Feito.)*
-3. **Avaria** — o simulador publica um evento `FAULT` para a trotinete SC-014. A plataforma passa-a a manutenção, abre um ticket com prazo de 4 h e Rui vê-o no topo da lista. *(Parcial: o ticket é aberto com o prazo certo, mas falta a lista para o técnico, SCRUM-36.)*
+3. **Avaria** — o simulador publica um evento `FAULT` para a trotinete SC-014. A plataforma passa-a a manutenção, abre um ticket com prazo de 4 h e Rui vê-o no topo da lista. *(Feito pela API: o ticket abre com o prazo de 4 h e fica no topo da lista; Rui fecha-o com a intervenção feita e a trotinete volta à frota, SCRUM-36 e SCRUM-37. O ecrã do operador é Futuro.)*
 4. **Quota atingida** — a Logística tem 5 trotinetes em uso, o seu limite. Um sexto colaborador da Logística não consegue iniciar a viagem e vê a razão. *(Feito, também para as reservas.)*
 5. **Fecho do mês** — a Altamar consumiu 3 400 min no plano Essencial. A plataforma cobra 400 min × 0,06 € = 24 € no Stripe (modo de teste) e Marta vê o detalhe por departamento. *(Futuro.)*
 
@@ -143,7 +143,7 @@ O backlog inicial, com critérios de aceitação, está em [docs/jira/backlog.cs
 | SCRUM-9 Scooter Fleet Management | Registar trotinetes, ciclo de vida | I2–I4 | Parcial: registo feito; ciclo de vida manual é Futuro |
 | SCRUM-10 Reservations & Trips | Ver disponibilidade, reservar, iniciar/terminar, histórico | I2–I3 | Parcial: falta o histórico e os custos |
 | SCRUM-11 Facilities & Stations Management | Registar e editar hubs | I2 | Feito |
-| SCRUM-12 Maintenance Management | Tickets com prazo de SLA, atribuição ao técnico | I3–I4 | Parcial: só a abertura automática (SCRUM-35) |
+| SCRUM-12 Maintenance Management | Tickets com prazo de SLA, atribuição ao técnico | I3–I4 | Feito: abertura automática (SCRUM-35) e à mão, atribuição ao técnico, lista por prazo (SCRUM-36) e fecho (SCRUM-37); o colaborador reportar um problema é Futuro (SCRUM-50) |
 | SCRUM-13 Institutional Management | Regras, quotas, planos, caução e excedente (Stripe teste) | I3–I4 | Parcial: a quota de trotinetes é aplicada; gerir regras, planos e pagamentos é Futuro |
 | SCRUM-14 Software Quality & Testing | QA Manual, Xray, Cucumber, k6, E2E, AGENTS.md | I2–I4 | Parcial: falta o teste de carga k6 (SCRUM-48) |
 | SCRUM-16 Scooter Telemetry Integration | Simulador, adaptador MQTT, tickets automáticos | I2–I3 | Feito |
@@ -213,16 +213,14 @@ Todos os elementos desenvolvem.
 
 ## 9. Limitações da versão 1.0 e trabalho futuro
 
-A versão 1.0 cobre o percurso do colaborador na interface web: entrar, ver trotinetes por hub, reservar, cancelar, viajar e terminar num hub com lugar. Cobre também a telemetria e a abertura automática de tickets. O registo de contas, hubs e trotinetes faz-se pela API.
+A versão 1.0 cobre o percurso do colaborador na interface web: entrar, ver trotinetes por hub, reservar, cancelar, viajar e terminar num hub com lugar. Cobre também a telemetria e os tickets de manutenção: abertos automaticamente ou pelo operador, atribuídos a um técnico e fechados com a intervenção feita. O registo de contas, hubs e trotinetes e o trabalho com os tickets fazem-se pela API.
 
 | Área | O que falta | Jira |
 |---|---|---|
 | Interface web | Ecrã de registo do colaborador e ecrãs do operador, do administrador e da gestora | por criar |
 | Pagamentos | Planos, caução e cobrança do excedente no Stripe em modo de teste | SCRUM-39, SCRUM-40, SCRUM-41 |
-| Manutenção | Lista e atribuição de tickets, fecho e regresso da trotinete à frota; o colaborador reportar um problema | SCRUM-28, SCRUM-36, SCRUM-37, SCRUM-50 |
+| Manutenção | Abater uma trotinete (ciclo de vida); o colaborador reportar um problema | SCRUM-28, SCRUM-50 |
 | Regras e quotas | Editar regras e quotas no backoffice; orçamento mensal de minutos (R4); duração máxima (R1) | SCRUM-38, SCRUM-41 |
 | Dashboards | Histórico e custos do colaborador, estado da frota, KPIs e disponibilidade (R13) | SCRUM-32, SCRUM-42, SCRUM-43 |
 | Alertas | Excesso de velocidade (R9) | por criar |
 | Desempenho | Teste de carga k6 contra os SLOs | SCRUM-48 |
-
-**Consequência a ter em conta:** uma trotinete que passe a manutenção fica nesse estado, porque a versão 1.0 ainda não tem forma de fechar o ticket.

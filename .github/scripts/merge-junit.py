@@ -38,7 +38,8 @@ STORY_RULES = [
     (r"^(Trip\w*|OperatingHoursTest)#", ["SCRUM-31"]),
     (r"^Reservation\w*(Test|IT)#", ["SCRUM-30"]),
     (r"^Ticket(Test|ServiceTest|ControllerTest|ApiIT)#.*(?i:list|overdue|byHand|assign|technician)", ["SCRUM-36"]),
-    (r"^(Ticket(Test|ServiceTest|ControllerTest|ApiIT)|VehicleTest)#.*(?i:clos|maintenance)", ["SCRUM-37"]),
+    (r"^Ticket(Test|ServiceTest|ControllerTest|ApiIT)#.*(?i:clos|maintenance)", ["SCRUM-37"]),
+    (r"^VehicleTest#.*(?i:returnsToTheFleet|afterMaintenance|leaveMaintenance)", ["SCRUM-37"]),
 ]
 STORY_RULES = [(re.compile(pattern), keys) for pattern, keys in STORY_RULES]
 

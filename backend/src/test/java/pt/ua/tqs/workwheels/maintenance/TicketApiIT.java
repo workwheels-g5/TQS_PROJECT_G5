@@ -146,7 +146,7 @@ class TicketApiIT {
 
         assertThat(scooterStatus("SC-001")).isEqualTo("AVAILABLE");
         assertThat(jdbc.queryForObject("SELECT status FROM reservation WHERE employee_email = 'ines@altamar.example'",
-                String.class)).isEqualTo("EXPIRED");
+                String.class)).isEqualTo("CANCELLED");
     }
 
     @Test
