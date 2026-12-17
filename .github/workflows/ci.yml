@@ -238,6 +238,10 @@ jobs:
       DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
       GRAFANA_PASSWORD: ${{ secrets.GRAFANA_PASSWORD }}
       JWT_SECRET: ${{ secrets.JWT_SECRET }}
+      DEMO_EMPLOYEE_PASSWORD: ${{ secrets.DEMO_EMPLOYEE_PASSWORD }}
+      DEMO_OPERATOR_PASSWORD: ${{ secrets.DEMO_OPERATOR_PASSWORD }}
+      DEMO_MANAGER_PASSWORD: ${{ secrets.DEMO_MANAGER_PASSWORD }}
+      DEMO_ADMIN_PASSWORD: ${{ secrets.DEMO_ADMIN_PASSWORD }}
     steps:
       # Without the secret, compose would fall back to the development password, and PostgreSQL keeps
       # the password it was first started with.
