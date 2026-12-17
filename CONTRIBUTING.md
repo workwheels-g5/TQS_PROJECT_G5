@@ -39,7 +39,7 @@ Other prefixes: `fix/SCRUM-n-...`, `docs/SCRUM-n-...`, `chore/SCRUM-n-...`.
 - [ ] Edge cases: empty, limit values, concurrent use (two users reserving the same scooter)?
 - [ ] No secrets, no personal data, no commented-out code.
 - [ ] Names are clear; no duplication that should be extracted.
-- [ ] CI green, quality gate passed, AI review findings triaged.
+- [ ] CI green, AI review findings triaged. On PRs the coverage gate is `jacoco:check` (80 % of lines and of branches, part of `./mvnw verify`). SonarCloud only analyses each release on `main`: the Team plan trial ended and the Free plan only analyses the main branch. Earlier branch analyses and SonarCloud comments on old PRs remain available.
 
 ## References
 
