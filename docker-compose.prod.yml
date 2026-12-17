@@ -13,6 +13,11 @@ services:
   backend:
     environment:
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set}
+      SPRING_PROFILES_ACTIVE: demo
+      DEMO_EMPLOYEE_PASSWORD: ${DEMO_EMPLOYEE_PASSWORD:?Required}
+      DEMO_OPERATOR_PASSWORD: ${DEMO_OPERATOR_PASSWORD:?Required}
+      DEMO_MANAGER_PASSWORD: ${DEMO_MANAGER_PASSWORD:?Required}
+      DEMO_ADMIN_PASSWORD: ${DEMO_ADMIN_PASSWORD:?Required}
     ports: !override
       - "127.0.0.1:8080:8080"
     restart: unless-stopped
