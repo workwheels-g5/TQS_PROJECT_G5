@@ -175,6 +175,74 @@ class ReservationApiIT {
                 .andExpect(jsonPath("$.detail").value("not your reservation"));
     }
 
+    @Test
+    void onlyTheEmployeeWhoReservedFindsTheActiveReservationUntilItExpires() throws Exception {
+        assertNoActiveReservation(INES);
+        reserve(INES, first).andExpect(status().isCreated());
+
+        active(INES).andExpect(status().isOk())
+                .andExpect(jsonPath("$.vehicleCode").value("SC-001"))
+                .andExpect(jsonPath("$.status").value("ACTIVE"));
+        assertNoActiveReservation(RUI);
+
+        clock.setInstant(MutableClock.DEFAULT_NOW.plus(Duration.ofMinutes(10)).plusSeconds(1));
+        expiryJob.expireOverdueReservations();
+        assertNoActiveReservation(INES);
+    }
+
+    @Test
+    void aCancelledReservationFreesTheScooterTheEmployeeAndTheQuota() throws Exception {
+        setQuota(1);
+        String location = reservationOfInes();
+
+        cancel(RUI, location).andExpect(status().isForbidden());
+        assertThat(scooterStatus(first)).isEqualTo("RESERVED");
+
+        cancel(INES, location).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CANCELLED"));
+        assertThat(scooterStatus(first)).isEqualTo("AVAILABLE");
+        assertNoActiveReservation(INES);
+        assertRefused(cancel(INES, location), "reservation not active");
+
+        reserve(RUI, first).andExpect(status().isCreated());
+    }
+
+    @Test
+    void cancellingAndStartingTheTripAtOnceNeverLeavesTheScooterInBetween() throws Exception {
+        String location = reservationOfInes();
+
+        List<Integer> statuses = together(() -> cancel(INES, location), () -> startTrip(INES, first));
+
+        // Either the trip wins (cancel refused) or the cancellation does, and then the trip starts without reservation.
+        assertThat(statuses.get(0)).isIn(200, 409);
+        assertThat(statuses.get(1)).isEqualTo(201);
+        assertThat(scooterStatus(first)).isEqualTo("IN_USE");
+    }
+
+    @Test
+    void reservationsStopAtQuarterPastSevenButTripsDoNot() throws Exception {
+        clock.setInstant(MutableClock.DEFAULT_NOW.plus(Duration.ofHours(9)).plus(Duration.ofMinutes(16)));
+        tokens.put(INES, login(INES));
+
+        assertRefused(reserve(INES, first), "reservations only until 19:15");
+        startTrip(INES, first).andExpect(status().isCreated());
+    }
+
+    private String reservationOfInes() throws Exception {
+        return reserve(INES, first).andExpect(status().isCreated()).andReturn().getResponse().getHeader("Location");
+    }
+
+    private ResultActions cancel(String email, String location) throws Exception {
+        return mvc.perform(post(location + "/cancel").header(AUTHORIZATION, tokens.get(email)));
+    }
+
+    private ResultActions active(String email) throws Exception {
+        return mvc.perform(get("/api/reservations/active").header(AUTHORIZATION, tokens.get(email)));
+    }
+
+    private void assertNoActiveReservation(String email) throws Exception {
+        active(email).andExpect(status().isNoContent());
+    }
+
     private List<Integer> together(Callable<ResultActions> one, Callable<ResultActions> other) throws Exception {
         var executor = Executors.newFixedThreadPool(2);
         try {

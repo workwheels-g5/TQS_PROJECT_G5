@@ -6,11 +6,13 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.Instant;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -142,6 +144,44 @@ class ReservationControllerTest {
         mvc.perform(get("/api/reservations/5").with(caller("op@altamar.example", role)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(5));
+    }
+
+    @Test
+    void activeReturnsTheReservationOfTheCaller() throws Exception {
+        when(service.active(INES)).thenReturn(Optional.of(ACTIVE));
+
+        mvc.perform(get("/api/reservations/active").with(ines()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(5))
+                .andExpect(jsonPath("$.status").value("ACTIVE"));
+    }
+
+    @Test
+    void activeIs204WithoutBodyWhenTheCallerHasNoActiveReservation() throws Exception {
+        when(service.active(INES)).thenReturn(Optional.empty());
+
+        mvc.perform(get("/api/reservations/active").with(ines()))
+                .andExpect(status().isNoContent())
+                .andExpect(content().string(""));
+    }
+
+    @Test
+    void cancelReturnsTheCancelledReservation() throws Exception {
+        when(service.cancel(5L, INES)).thenReturn(new ReservationDto(5L, 1L, "SC-001", INES,
+                ReservationStatus.CANCELLED, TEN, TEN.plusSeconds(600)));
+
+        mvc.perform(post("/api/reservations/5/cancel").with(ines()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CANCELLED"));
+    }
+
+    @Test
+    void cancellingAReservationThatEndedIs409() throws Exception {
+        when(service.cancel(5L, INES)).thenThrow(new BusinessRuleException("reservation not active"));
+
+        mvc.perform(post("/api/reservations/5/cancel").with(ines()))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("reservation not active"));
     }
 
     private ResultActions reserve(String body) throws Exception {

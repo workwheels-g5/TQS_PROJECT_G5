@@ -61,11 +61,11 @@ Os valores iniciais podem ser alterados pela gestora do cliente no backoffice.
 | ID | Regra | Valor inicial |
 |---|---|---|
 | R1 | Duração máxima de uma viagem | 45 min |
-| R2 | O serviço só funciona dentro do horário definido | 07:00–20:00 |
+| R2 | O serviço só funciona dentro do horário definido | 07:00–20:00 (reservas até às 19:15) |
 | R3 | Trotinetes em uso em simultâneo por departamento | Definido por departamento |
 | R4 | Orçamento mensal de minutos por departamento; ao ser atingido, só a gestora pode autorizar mais | Definido por departamento |
 | R5 | Bateria mínima para reservar ou iniciar uma viagem (vem da telemetria) | 20 % |
-| R6 | Uma reserva expira se a viagem não começar a tempo | 10 min |
+| R6 | Uma reserva expira se a viagem não começar a tempo; o colaborador pode cancelá-la antes | 10 min |
 | R7 | Não é possível terminar a viagem num hub cheio | Capacidade do hub |
 | R8 | Um colaborador só pode ter uma reserva ou viagem ativa | 1 |
 | R9 | Velocidade máxima dentro do complexo; excesso gera alerta para a gestora | 15 km/h |
@@ -84,7 +84,7 @@ As regras R9 e R11 inspiram-se no debate público sobre trotinetes partilhadas n
                ▼
   ┌──────► DISPONÍVEL ──reservar──► RESERVADA
   │            │  ▲                    │
-  │   iniciar  │  │ expira (R6)        │ iniciar
+  │   iniciar  │  │ expira ou cancela  │ iniciar
   │            ▼  │                    ▼
   │         EM USO ◄────────────────────┘
   │            │ terminar no hub

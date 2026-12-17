@@ -65,6 +65,33 @@ public class ReservationSteps {
         clock.setInstant(MutableClock.DEFAULT_NOW.plus(Duration.ofMinutes(minutes)).plusSeconds(1));
     }
 
+    @Given("I have reserved a scooter")
+    public void iHaveReservedAScooter() throws Exception {
+        scooterId = addScooter("SC-001", 80);
+        reserve(ME, scooterId);
+        assertThat(status()).isEqualTo(HttpStatus.CREATED.value());
+    }
+
+    @When("I cancel the reservation")
+    public void iCancelTheReservation() throws Exception {
+        state.lastResponse = mvc.perform(post(state.lastResponse.getResponse().getHeader("Location") + "/cancel")
+                        .header(AUTHORIZATION, "Bearer " + accounts.tokenOf(ME, Role.EMPLOYEE)))
+                .andReturn();
+        assertThat(status()).isEqualTo(HttpStatus.OK.value());
+    }
+
+    @Then("the scooter is AVAILABLE again")
+    public void theScooterIsAvailableAgain() {
+        assertThat(scooterStatus(scooterId)).isEqualTo("AVAILABLE");
+    }
+
+    @Then("the reservation is {word}")
+    public void theReservationIs(String result) {
+        boolean accepted = "accepted".equals(result);
+        assertThat(status()).isEqualTo((accepted ? HttpStatus.CREATED : HttpStatus.CONFLICT).value());
+        assertThat(scooterStatus(scooterId)).isEqualTo(accepted ? "RESERVED" : "AVAILABLE");
+    }
+
     @Given("my department already has its maximum scooters in use")
     public void myDepartmentAlreadyHasItsMaximumScootersInUse() throws Exception {
         addEmployee(ME);

@@ -235,7 +235,9 @@ class SecurityAccessTest {
     private static Stream<Arguments> reservationEndpoints() {
         return Stream.of(
                 Arguments.of(HttpMethod.POST, "/api/reservations"),
-                Arguments.of(HttpMethod.GET, "/api/reservations/5"));
+                Arguments.of(HttpMethod.POST, "/api/reservations/5/cancel"),
+                Arguments.of(HttpMethod.GET, "/api/reservations/5"),
+                Arguments.of(HttpMethod.GET, "/api/reservations/active"));
     }
 
     @ParameterizedTest

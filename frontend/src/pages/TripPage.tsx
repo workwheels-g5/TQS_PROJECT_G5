@@ -2,23 +2,9 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { ApiError } from '../api/client'
 import { listHubs, type Hub } from '../api/hubs'
 import { endTrip, getActiveTrip, startTrip, type NearbyHub, type Trip } from '../api/trips'
-import { listAvailableVehicles, type Vehicle } from '../api/vehicles'
-
-/** The backend's reasons (problem detail) in words for the employee. */
-const REASONS: Record<string, string> = {
-  'safety checklist not confirmed': 'Confirme a checklist de segurança antes de iniciar.',
-  'outside operating hours (07:00-20:00)': 'O serviço só funciona entre as 07:00 e as 20:00.',
-  'battery below 20 %': 'Esta trotinete tem menos de 20 % de bateria. Escolha outra.',
-  'scooter not available': 'Esta trotinete já não está disponível. Escolha outra.',
-  'employee already has an active trip': 'Já tem uma viagem ativa.',
-  'trip already ended': 'Esta viagem já tinha terminado.',
-  'not your trip': 'Esta viagem não é sua.',
-}
-
-function reason(e: unknown, fallback: string): string {
-  if (e instanceof ApiError && e.detail && REASONS[e.detail]) return REASONS[e.detail]
-  return `${fallback} (${e instanceof Error ? e.message : 'erro desconhecido'}).`
-}
+import { reason } from './reasons'
+import { SafetyChecklist } from './SafetyChecklist'
+import { ScooterPicker } from './ScooterPicker'
 
 const time = new Intl.DateTimeFormat('pt-PT', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Lisbon' })
 
@@ -85,36 +71,11 @@ function minutesBetween(start: string, end: string | null): number {
   return Math.round((Date.parse(end) - Date.parse(start)) / 60_000)
 }
 
-const CHECKLIST = [
-  { id: 'helmet', label: 'Tenho capacete' },
-  { id: 'brakes', label: 'Verifiquei os travões' },
-  { id: 'onePerson', label: 'Só vai uma pessoa na trotinete' },
-] as const
-
-type CheckId = (typeof CHECKLIST)[number]['id']
-
 function StartTripForm({ hubs, onStarted }: { hubs: Hub[]; onStarted: (trip: Trip) => void }) {
-  const [hubId, setHubId] = useState('')
-  const [vehicles, setVehicles] = useState<Vehicle[] | null>(null)
   const [vehicleId, setVehicleId] = useState<number | null>(null)
-  const [checked, setChecked] = useState<Record<CheckId, boolean>>({ helmet: false, brakes: false, onePerson: false })
+  const [checklistConfirmed, setChecklistConfirmed] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
-
-  const checklistConfirmed = CHECKLIST.every((item) => checked[item.id])
-
-  async function chooseHub(id: string) {
-    setHubId(id)
-    setVehicles(null)
-    setVehicleId(null)
-    setError(null)
-    if (!id) return
-    try {
-      setVehicles(await listAvailableVehicles(Number(id)))
-    } catch (e) {
-      setError(reason(e, 'Não foi possível carregar as trotinetes deste hub'))
-    }
-  }
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -133,46 +94,8 @@ function StartTripForm({ hubs, onStarted }: { hubs: Hub[]; onStarted: (trip: Tri
   return (
     <form className="form" onSubmit={submit} noValidate aria-labelledby="start-trip">
       <h2 id="start-trip">Iniciar uma viagem</h2>
-      <label htmlFor="trip-hub">Hub onde está</label>
-      <select id="trip-hub" value={hubId} onChange={(e) => void chooseHub(e.target.value)}>
-        <option value="">Escolha um hub</option>
-        {hubs.map((h) => (
-          <option key={h.id} value={h.id}>
-            {h.name}
-          </option>
-        ))}
-      </select>
-      {vehicles !== null && vehicles.length === 0 && <p>Não há trotinetes disponíveis neste hub.</p>}
-      {vehicles !== null && vehicles.length > 0 && (
-        <fieldset>
-          <legend>Trotinete</legend>
-          {vehicles.map((v) => (
-            <label key={v.id}>
-              <input
-                type="radio"
-                name="vehicle"
-                value={v.id}
-                checked={vehicleId === v.id}
-                onChange={() => setVehicleId(v.id)}
-              />{' '}
-              {v.code} · {v.batteryLevel} % de bateria
-            </label>
-          ))}
-        </fieldset>
-      )}
-      <fieldset>
-        <legend>Checklist de segurança</legend>
-        {CHECKLIST.map((item) => (
-          <label key={item.id}>
-            <input
-              type="checkbox"
-              checked={checked[item.id]}
-              onChange={(e) => setChecked({ ...checked, [item.id]: e.target.checked })}
-            />{' '}
-            {item.label}
-          </label>
-        ))}
-      </fieldset>
+      <ScooterPicker hubs={hubs} vehicleId={vehicleId} onPick={setVehicleId} onError={setError} />
+      <SafetyChecklist onChange={setChecklistConfirmed} />
       {error && <p role="alert">{error}</p>}
       <p id="start-hint" className="hint">
         Escolha uma trotinete e confirme os três pontos da checklist para iniciar.
