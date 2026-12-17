@@ -190,7 +190,7 @@ O backlog inicial, com critérios de aceitação, está em [docs/jira/backlog.cs
 São verificados de duas formas:
 
 - **Em funcionamento:** cada SLO tem um alerta no Prometheus ([alerts.yml](../../infra/prometheus/alerts.yml)) e um gráfico no Grafana.
-- **Em carga:** com k6, no fluxo crítico "ver disponibilidade → reservar → iniciar viagem" (SCRUM-48, ainda por fazer). Até lá, os objetivos SLO1 a SLO3 não estão confirmados com 50 utilizadores.
+- **Em carga:** com k6, no fluxo crítico "ver disponibilidade → reservar → iniciar viagem" (SCRUM-48). Os objetivos SLO1 a SLO3 foram cumpridos no [teste local com 50 utilizadores](../../performance/README.md). Falta validar na VM.
 
 | ID | SLO | Objetivo | Como se mede |
 |---|---|---|---|
