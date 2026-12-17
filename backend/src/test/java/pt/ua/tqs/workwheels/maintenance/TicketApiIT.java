@@ -1,10 +1,13 @@
 package pt.ua.tqs.workwheels.maintenance;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasKey;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static pt.ua.tqs.workwheels.AccessTestSupport.operator;
@@ -28,6 +31,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import pt.ua.tqs.workwheels.MutableClock;
 import pt.ua.tqs.workwheels.TestClockConfiguration;
 import pt.ua.tqs.workwheels.TestcontainersConfiguration;
@@ -44,6 +48,9 @@ class TicketApiIT {
     private static final Instant EIGHT = Instant.parse("2026-12-01T08:00:00Z");
     private static final Instant NINE = Instant.parse("2026-12-01T09:00:00Z");
     private static final Instant TEN = Instant.parse("2026-12-01T10:00:00Z");
+    private static final String RUI = "rui.tech@altamar.example";
+    private static final String INES = "ines.tech@altamar.example";
+    private static final String CARLOS = "carlos.rider@altamar.example";
 
     @Autowired
     private MockMvc mvc;
@@ -63,6 +70,7 @@ class TicketApiIT {
         for (String table : List.of("reservation", "trip", "maintenance_ticket", "vehicle")) {
             jdbc.execute("DELETE FROM " + table);
         }
+        jdbc.update("DELETE FROM employee WHERE email IN (?, ?, ?)", RUI, INES, CARLOS);
     }
 
     @Test
@@ -152,7 +160,7 @@ class TicketApiIT {
     }
 
     @Test
-    void twoTechniciansCannotCloseTheSameTicketAtOnce() throws Exception {
+    void twoOperatorsCannotCloseTheSameTicketAtOnce() throws Exception {
         long ticket = faultAt("SC-001", "AVAILABLE", NINE);
 
         assertThat(together(() -> close(ticket, "Brake sensor replaced"), () -> close(ticket, "Battery swapped")))
@@ -183,6 +191,137 @@ class TicketApiIT {
                 .andExpect(jsonPath("$.paths['/api/operator/tickets/{id}/close'].post.security[0]",
                         hasKey("bearerAuth")))
                 .andExpect(jsonPath("$.paths['/api/operator/tickets/{id}/close'].post.responses", hasKey("409")));
+    }
+
+    @Test
+    void openingByHandTakesTheScooterOutOfTheFleetWithA24HourDeadline() throws Exception {
+        addScooter("SC-001");
+
+        openByHand("SC-001", "NORMAL")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.priority").value("NORMAL"))
+                .andExpect(jsonPath("$.openedAt").value("2026-12-01T10:00:00Z"))
+                .andExpect(jsonPath("$.dueAt").value("2026-12-02T10:00:00Z"));
+
+        assertThat(scooterStatus("SC-001")).isEqualTo("MAINTENANCE");
+    }
+
+    @Test
+    void aCriticalTicketOpenedByHandIsDueIn4Hours() throws Exception {
+        addScooter("SC-001");
+
+        openByHand("SC-001", "CRITICAL").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.dueAt").value("2026-12-01T14:00:00Z"));
+    }
+
+    @Test
+    void openingByHandIsRefusedWhenTheScooterAlreadyHasAnOpenTicket() throws Exception {
+        faultAt("SC-001", "AVAILABLE", NINE);
+
+        openByHand("SC-001", "NORMAL")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("scooter already has an open ticket"));
+    }
+
+    @Test
+    void twoOperatorsCannotOpenTicketsByHandForTheSameScooterAtOnce() throws Exception {
+        addScooter("SC-001");
+
+        assertThat(together(() -> openByHand("SC-001", "NORMAL"), () -> openByHand("SC-001", "CRITICAL")))
+                .containsExactlyInAnyOrder(201, 409);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM maintenance_ticket", Integer.class)).isEqualTo(1);
+    }
+
+    @Test
+    void openingByHandForAnUnknownScooterIs404() throws Exception {
+        openByHand("SC-999", "NORMAL").andExpect(status().isNotFound());
+    }
+
+    @Test
+    void anAssignedTicketShowsAmongTheTechniciansOwnTickets() throws Exception {
+        addEmployee(RUI, "OPERATOR");
+        addEmployee(INES, "OPERATOR");
+        long ticket = faultAt("SC-001", "AVAILABLE", NINE);
+        faultAt("SC-002", "AVAILABLE", NINE);
+
+        assign(ticket, "Rui.Tech@altamar.example")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.assignedTo").value(RUI));
+
+        mvc.perform(get("/api/operator/tickets").param("mine", "true").with(technician(RUI)))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].vehicleCode").value("SC-001"));
+        mvc.perform(get("/api/operator/tickets").param("mine", "true").with(technician(INES)))
+                .andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get("/api/operator/tickets").with(technician(INES)))
+                .andExpect(jsonPath("$.length()").value(2));
+    }
+
+    @Test
+    void assigningToAnAccountThatIsNotATechnicianIsRefused() throws Exception {
+        addEmployee(CARLOS, "EMPLOYEE");
+        long ticket = faultAt("SC-001", "AVAILABLE", NINE);
+
+        assign(ticket, CARLOS)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("not a technician"));
+    }
+
+    @Test
+    void assigningIsRefusedOnceTheTicketIsDone() throws Exception {
+        addEmployee(RUI, "OPERATOR");
+        long ticket = faultAt("SC-001", "AVAILABLE", NINE);
+        close(ticket, "Brake sensor replaced").andExpect(status().isOk());
+
+        assign(ticket, RUI)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("ticket already closed"));
+    }
+
+    @Test
+    void theTechniciansAreTheOperatorAccounts() throws Exception {
+        addEmployee(RUI, "OPERATOR");
+        addEmployee(CARLOS, "EMPLOYEE");
+
+        mvc.perform(get("/api/operator/technicians").with(operator()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].email", hasItem(RUI)))
+                .andExpect(jsonPath("$[*].email", not(hasItem(CARLOS))));
+    }
+
+    @Test
+    void openingByHandAssigningAndTheTechniciansAreDocumented() throws Exception {
+        mvc.perform(get("/api/docs"))
+                .andExpect(jsonPath("$.paths['/api/operator/tickets'].post.responses", hasKey("409")))
+                .andExpect(jsonPath("$.paths['/api/operator/tickets/{id}/assignee'].put.security[0]",
+                        hasKey("bearerAuth")))
+                .andExpect(jsonPath("$.paths['/api/operator/technicians'].get.responses", hasKey("403")));
+    }
+
+    private void addScooter(String code) {
+        jdbc.update("INSERT INTO vehicle (code, hub_id, status, battery_level) "
+                + "SELECT ?, id, 'AVAILABLE', 80 FROM hub WHERE code = 'GATE'", code);
+    }
+
+    private void addEmployee(String email, String role) {
+        jdbc.update("INSERT INTO employee (name, email, password_hash, department, role) "
+                + "VALUES ('Test', ?, 'not-a-hash', 'Manutenção', ?)", email, role);
+    }
+
+    private ResultActions openByHand(String code, String priority) throws Exception {
+        return mvc.perform(post("/api/operator/tickets").with(operator()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"vehicleCode\": \"%s\", \"reason\": \"Guiador solto\", \"priority\": \"%s\"}"
+                        .formatted(code, priority)));
+    }
+
+    private ResultActions assign(long ticket, String email) throws Exception {
+        return mvc.perform(put("/api/operator/tickets/" + ticket + "/assignee").with(operator())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"technicianEmail\": \"" + email + "\"}"));
+    }
+
+    /** A logged-in operator whose token carries this email, as TokenService issues it. */
+    private static RequestPostProcessor technician(String email) {
+        return jwt().jwt(token -> token.subject(email)).authorities(new SimpleGrantedAuthority("ROLE_OPERATOR"));
     }
 
     /** The scooter, RESERVED at the GATE hub, has an employee's reservation made at that time (10 minutes, R6). */

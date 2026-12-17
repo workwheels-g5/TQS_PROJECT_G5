@@ -53,6 +53,12 @@ public class MaintenanceTicket {
     @Column(length = 255)
     private String intervention;
 
+    @Column(name = "assigned_to")
+    private String assignedTo;
+
+    @Column(name = "assigned_at")
+    private Instant assignedAt;
+
     protected MaintenanceTicket() {
         // Required by JPA
     }
@@ -103,6 +109,15 @@ public class MaintenanceTicket {
         return status == MaintenanceStatus.OPEN && now.isAfter(dueAt);
     }
 
+    /** SCRUM-36: the ticket is given to a technician; while it is open it can be handed to another one. */
+    public void assignTo(String technicianEmail, Instant at) {
+        if (status != MaintenanceStatus.OPEN) {
+            throw new BusinessRuleException("ticket already closed");
+        }
+        this.assignedTo = Objects.requireNonNull(technicianEmail);
+        this.assignedAt = Objects.requireNonNull(at);
+    }
+
     public Long getId() {
         return id;
     }
@@ -137,5 +152,13 @@ public class MaintenanceTicket {
 
     public String getIntervention() {
         return intervention;
+    }
+
+    public String getAssignedTo() {
+        return assignedTo;
+    }
+
+    public Instant getAssignedAt() {
+        return assignedAt;
     }
 }

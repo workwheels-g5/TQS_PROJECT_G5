@@ -3,6 +3,7 @@ package pt.ua.tqs.workwheels.acceptance;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import com.jayway.jsonpath.JsonPath;
 import io.cucumber.java.en.Given;
@@ -24,8 +25,9 @@ import pt.ua.tqs.workwheels.telemetry.FaultEvent;
 import pt.ua.tqs.workwheels.telemetry.TelemetryPort;
 
 /**
- * Steps for the operator's maintenance tickets (SCRUM-36, SCRUM-37), driven through the REST API. The caller's
- * token and the last answer stay in this class (one instance per scenario), never in ScenarioState.
+ * Steps for the operator's maintenance tickets (SCRUM-36: list, open by hand, assign; SCRUM-37: close), driven
+ * through the REST API. The caller's token and the last answer stay in this class (one instance per scenario),
+ * never in ScenarioState.
  */
 public class TicketSteps {
 
@@ -61,6 +63,60 @@ public class TicketSteps {
     public void scooterReportedAFaultDuringATrip(String code, String fault, int hour, int minute) {
         jdbc.update("INSERT INTO vehicle (code, hub_id, status, battery_level) VALUES (?, NULL, 'IN_USE', 100)", code);
         reportFault(code, fault, hour, minute);
+    }
+
+    @Given("scooter {string} is available at hub {string}")
+    public void scooterIsAvailableAtHub(String code, String hubCode) {
+        jdbc.update("INSERT INTO vehicle (code, hub_id, status, battery_level) "
+                + "SELECT ?, id, 'AVAILABLE', 100 FROM hub WHERE code = ?", code, hubCode);
+        scooterCode = code;
+    }
+
+    /** Technicians are the OPERATOR accounts (SCRUM-36). */
+    @Given("{string} is a technician")
+    public void isATechnician(String email) throws Exception {
+        accounts.tokenOf(email, Role.OPERATOR);
+    }
+
+    @Given("{string} is an employee")
+    public void isAnEmployee(String email) throws Exception {
+        accounts.tokenOf(email, Role.EMPLOYEE);
+    }
+
+    @When("I open a {string} ticket for scooter {string} because {string}")
+    public void iOpenATicketByHand(String priority, String code, String reason) throws Exception {
+        scooterCode = code;
+        lastResponse = mvc.perform(post("/api/operator/tickets")
+                .header("Authorization", bearer(OPERATOR, Role.OPERATOR))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"vehicleCode\": \"%s\", \"reason\": \"%s\", \"priority\": \"%s\"}"
+                        .formatted(code, reason, priority))).andReturn();
+    }
+
+    @When("I assign its ticket to {string}")
+    public void iAssignItsTicketTo(String email) throws Exception {
+        lastResponse = mvc.perform(put("/api/operator/tickets/" + ticketId() + "/assignee")
+                .header("Authorization", bearer(OPERATOR, Role.OPERATOR))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"technicianEmail\": \"" + email + "\"}")).andReturn();
+    }
+
+    @Then("scooter {string} is in MAINTENANCE with a ticket due {int} hours after it was opened")
+    public void isInMaintenanceWithATicketDueAfter(String code, int hours) {
+        assertThat(lastResponse.getResponse().getStatus()).isEqualTo(201);
+        assertThat(jdbc.queryForObject("SELECT status FROM vehicle WHERE code = ?", String.class, code))
+                .isEqualTo("MAINTENANCE");
+        assertThat(jdbc.queryForObject("SELECT EXTRACT(EPOCH FROM m.due_at - m.opened_at) / 3600 "
+                + "FROM maintenance_ticket m JOIN vehicle v ON v.id = m.vehicle_id "
+                + "WHERE v.code = ? AND m.status = 'OPEN'", Long.class, code)).isEqualTo((long) hours);
+    }
+
+    @Then("{string} sees the ticket of {string} among his tickets")
+    public void seesTheTicketAmongHisTickets(String email, String code) throws Exception {
+        assertThat(lastResponse.getResponse().getStatus()).isEqualTo(200);
+        MvcResult mine = mvc.perform(get("/api/operator/tickets").param("mine", "true")
+                .header("Authorization", bearer(email, Role.OPERATOR))).andReturn();
+        assertThat(this.<List<String>>read(mine, "$[*].vehicleCode")).containsExactly(code);
     }
 
     @Given("its ticket was closed with the intervention {string}")

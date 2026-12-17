@@ -54,4 +54,34 @@ class TicketTest {
                 .hasMessage("ticket already closed");
         assertThat(ticket.getIntervention()).isEqualTo("Brake sensor replaced");
     }
+
+    @Test
+    void assigningRecordsTheTechnicianAndWhen() {
+        Instant at = OPENED_AT.plusSeconds(600);
+
+        ticket.assignTo("rui@altamar.example", at);
+
+        assertThat(ticket.getAssignedTo()).isEqualTo("rui@altamar.example");
+        assertThat(ticket.getAssignedAt()).isEqualTo(at);
+    }
+
+    @Test
+    void anOpenTicketCanBeAssignedToAnotherTechnician() {
+        ticket.assignTo("rui@altamar.example", OPENED_AT.plusSeconds(60));
+
+        ticket.assignTo("ines@altamar.example", OPENED_AT.plusSeconds(120));
+
+        assertThat(ticket.getAssignedTo()).isEqualTo("ines@altamar.example");
+        assertThat(ticket.getAssignedAt()).isEqualTo(OPENED_AT.plusSeconds(120));
+    }
+
+    @Test
+    void aTicketCannotBeAssignedOnceDone() {
+        ticket.close("Brake sensor replaced", OPENED_AT.plusSeconds(60));
+
+        assertThatThrownBy(() -> ticket.assignTo("rui@altamar.example", OPENED_AT.plusSeconds(120)))
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessage("ticket already closed");
+        assertThat(ticket.getAssignedTo()).isNull();
+    }
 }

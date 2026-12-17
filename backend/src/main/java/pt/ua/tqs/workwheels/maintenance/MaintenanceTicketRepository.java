@@ -20,6 +20,10 @@ public interface MaintenanceTicketRepository
     @EntityGraph(attributePaths = {"vehicle", "vehicle.hub"})
     List<MaintenanceTicket> findByStatusOrderByDueAtAscIdAsc(MaintenanceStatus status);
 
+    /** SCRUM-36: the same list, only the tickets assigned to this technician. */
+    @EntityGraph(attributePaths = {"vehicle", "vehicle.hub"})
+    List<MaintenanceTicket> findByStatusAndAssignedToOrderByDueAtAscIdAsc(MaintenanceStatus status, String assignedTo);
+
     /** Locks the ticket row until the transaction ends, so two technicians cannot close it at once. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<MaintenanceTicket> findWithLockById(Long id);
