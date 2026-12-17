@@ -114,7 +114,7 @@ As regras R9 e R11 inspiram-se no debate público sobre trotinetes partilhadas n
 | Administrador da plataforma | Gerir contas e papéis, acompanhar a saúde da plataforma |
 | Sistemas externos | Stripe (modo de teste), simulador de telemetria (MQTT) |
 
-Os quatro atores humanos correspondem aos papéis `EMPLOYEE`, `OPERATOR`, `CLIENT_MANAGER` e `ADMIN`. Uma conta nova é sempre `EMPLOYEE`; só um `ADMIN` muda o papel de outra conta. Na versão 1.0 a interface web serve o colaborador; o registo de contas e o trabalho do operador e do administrador (hubs, trotinetes, tickets de manutenção, papéis) fazem-se pela API, e a gestora do cliente ainda não tem funcionalidades próprias.
+Os quatro atores humanos correspondem aos papéis `EMPLOYEE`, `OPERATOR`, `CLIENT_MANAGER` e `ADMIN`. Uma conta nova é sempre `EMPLOYEE`; só um `ADMIN` muda o papel de outra conta. Na versão 1.0 a interface web serve o colaborador e, no ecrã Manutenção, o operador: abrir tickets, atribuí-los a um técnico e fechá-los. O registo de contas e o resto do trabalho do operador e do administrador (hubs, trotinetes, papéis) fazem-se pela API, e a gestora do cliente ainda não tem funcionalidades próprias.
 
 | Persona | Papel | Objetivo principal | Frustração atual |
 |---|---|---|---|
@@ -129,7 +129,7 @@ Entre parênteses, o que a versão 1.0 já cobre.
 
 1. **Viagem imediata** — Carlos chega ao hub do Armazém A, vê três trotinetes com bateria acima de 20 %, confirma a checklist de segurança e inicia a viagem. Termina no hub da Produção. O dashboard mostra 7 min e o custo imputado à Logística. *(Feito, com a duração no fim da viagem; o custo é Futuro.)*
 2. **Reserva** — Inês reserva uma trotinete na Portaria às 08:50 para as rondas. Se não a levantar em 10 min, a reserva expira e a trotinete volta a ficar disponível. Também a pode cancelar antes. *(Feito.)*
-3. **Avaria** — o simulador publica um evento `FAULT` para a trotinete SC-014. A plataforma passa-a a manutenção, abre um ticket com prazo de 4 h e Rui vê-o no topo da lista. *(Feito pela API: o ticket abre com o prazo de 4 h e fica no topo da lista; Rui fecha-o com a intervenção feita e a trotinete volta à frota, SCRUM-36 e SCRUM-37. O ecrã do operador é Futuro.)*
+3. **Avaria** — o simulador publica um evento `FAULT` para a trotinete SC-014. A plataforma passa-a a manutenção, abre um ticket com prazo de 4 h e Rui vê-o no topo da lista. *(Feito: o ticket abre com o prazo de 4 h e fica no topo da lista do ecrã Manutenção; Rui fecha-o com a intervenção feita e a trotinete volta à frota, SCRUM-36 e SCRUM-37.)*
 4. **Quota atingida** — a Logística tem 5 trotinetes em uso, o seu limite. Um sexto colaborador da Logística não consegue iniciar a viagem e vê a razão. *(Feito, também para as reservas.)*
 5. **Fecho do mês** — a Altamar consumiu 3 400 min no plano Essencial. A plataforma cobra 400 min × 0,06 € = 24 € no Stripe (modo de teste) e Marta vê o detalhe por departamento. *(Futuro.)*
 
@@ -213,11 +213,11 @@ Todos os elementos desenvolvem.
 
 ## 9. Limitações da versão 1.0 e trabalho futuro
 
-A versão 1.0 cobre o percurso do colaborador na interface web: entrar, ver trotinetes por hub, reservar, cancelar, viajar e terminar num hub com lugar. Cobre também a telemetria e os tickets de manutenção: abertos automaticamente ou pelo operador, atribuídos a um técnico e fechados com a intervenção feita. O registo de contas, hubs e trotinetes e o trabalho com os tickets fazem-se pela API.
+A versão 1.0 cobre o percurso do colaborador na interface web: entrar, ver trotinetes por hub, reservar, cancelar, viajar e terminar num hub com lugar. Cobre também a telemetria e os tickets de manutenção, no ecrã Manutenção: abertos automaticamente ou pelo operador, atribuídos a um técnico e fechados com a intervenção feita. O registo de contas, hubs e trotinetes faz-se pela API.
 
 | Área | O que falta | Jira |
 |---|---|---|
-| Interface web | Ecrã de registo do colaborador e ecrãs do operador, do administrador e da gestora | por criar |
+| Interface web | Ecrã de registo do colaborador e ecrãs do operador (além da manutenção), do administrador e da gestora | por criar |
 | Pagamentos | Planos, caução e cobrança do excedente no Stripe em modo de teste | SCRUM-39, SCRUM-40, SCRUM-41 |
 | Manutenção | Abater uma trotinete (ciclo de vida); o colaborador reportar um problema | SCRUM-28, SCRUM-50 |
 | Regras e quotas | Editar regras e quotas no backoffice; orçamento mensal de minutos (R4); duração máxima (R1) | SCRUM-38, SCRUM-41 |

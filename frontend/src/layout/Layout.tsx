@@ -21,6 +21,7 @@ export function Layout() {
             </NavLink>
             <NavLink to="/reserve">Reservar</NavLink>
             <NavLink to="/trip">Viagem</NavLink>
+            {isAuthenticated && <NavLink to="/maintenance">Manutenção</NavLink>}
           </nav>
           {isAuthenticated ? (
             <button type="button" className="session-action" onClick={logout}>

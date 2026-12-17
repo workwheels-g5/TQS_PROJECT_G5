@@ -3,6 +3,7 @@ import { RequireAuth } from './auth/RequireAuth'
 import { Layout } from './layout/Layout'
 import { HubsPage } from './pages/HubsPage'
 import { LoginPage } from './pages/LoginPage'
+import { MaintenancePage } from './pages/MaintenancePage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { ReservationPage } from './pages/ReservationPage'
 import { TripPage } from './pages/TripPage'
@@ -16,6 +17,8 @@ export const routes: RouteObject[] = [
       { path: 'login', element: <LoginPage /> },
       { path: 'reserve', element: <RequireAuth><ReservationPage /></RequireAuth> },
       { path: 'trip', element: <RequireAuth><TripPage /></RequireAuth> },
+      // Operators and admins (SCRUM-36, SCRUM-37); the backend answers 403 to anyone else.
+      { path: 'maintenance', element: <RequireAuth><MaintenancePage /></RequireAuth> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
