@@ -29,7 +29,7 @@ public class Trip {
     @JoinColumn(name = "vehicle_id", nullable = false)
     private Vehicle vehicle;
 
-    /** Until login exists (SCRUM-24) the employee is identified by the company email. */
+    /** The company email of the employee (subject of the token). */
     @Column(name = "employee_email", nullable = false)
     private String employeeEmail;
 

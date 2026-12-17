@@ -31,5 +31,5 @@ SCRUM-XXX: <!-- the PR title must also start with the story key, e.g. "SCRUM-12 
 
 - [ ] Meets the story's acceptance criteria
 - [ ] Follows [CONTRIBUTING.md](../CONTRIBUTING.md)
-- [ ] CI is green and the SonarQube quality gate passed
+- [ ] CI is green (includes the JaCoCo coverage gate)
 - [ ] AI review findings triaged (accepted / rejected recorded in the PR)

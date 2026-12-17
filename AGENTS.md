@@ -41,7 +41,7 @@ docker compose up --build          # UI :3000, API :8080
 - Persistence/adapters → `*IT` with Testcontainers (PostgreSQL, Mosquitto).
 - Story with Gherkin acceptance criteria → Cucumber scenario implementing exactly those steps; do not change the scenario text to make it pass.
 - Do not delete or weaken an existing test to make the build pass. If a test seems wrong, say so in the PR.
-- New code must pass the SonarQube quality gate (coverage on new code ≥ 80 %).
+- The build must pass the coverage gate (`jacoco:check` in `./mvnw verify`: ≥ 80 % of lines and of branches). SonarCloud analyses only the releases on `main`.
 
 ## Spec-driven generation (AI4)
 

@@ -109,4 +109,36 @@ class VehicleTest {
 
         assertThatThrownBy(() -> scooter.endRideAt(production)).isInstanceOf(IllegalStateException.class);
     }
+
+    @Test
+    void aScooterInMaintenanceReturnsToTheFleetAvailableAtItsHub() {
+        Hub warehouse = scooter.getHub();
+        scooter.markForMaintenance();
+
+        scooter.returnToFleet();
+
+        assertThat(scooter.getStatus()).isEqualTo(VehicleStatus.AVAILABLE);
+        assertThat(scooter.getHub()).isSameAs(warehouse);
+    }
+
+    @Test
+    void aScooterReservedBeforeItsFaultIsAvailableAfterMaintenance() {
+        scooter.reserve();
+        scooter.markForMaintenance();
+
+        scooter.returnToFleet();
+
+        assertThat(scooter.getStatus()).isEqualTo(VehicleStatus.AVAILABLE);
+    }
+
+    @Test
+    void aScooterInUseCannotLeaveMaintenanceBeforeTheTripEnds() {
+        scooter.startRide();
+        scooter.markForMaintenance();
+
+        assertThatThrownBy(() -> scooter.returnToFleet())
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessage("scooter still in use");
+        assertThat(scooter.getStatus()).isEqualTo(VehicleStatus.IN_USE);
+    }
 }

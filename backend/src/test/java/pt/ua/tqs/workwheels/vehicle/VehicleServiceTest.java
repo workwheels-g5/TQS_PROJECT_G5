@@ -2,11 +2,14 @@ package pt.ua.tqs.workwheels.vehicle;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -74,5 +77,59 @@ class VehicleServiceTest {
         assertThatThrownBy(() -> service.register(new RegisterVehicleRequest("SC-020", 99L)))
                 .isInstanceOf(NotFoundException.class)
                 .hasMessage("hub not found");
+    }
+
+    @Test
+    void availableScooterIsListedWithItsCodeAndBattery() {
+        when(hubs.findById(1L)).thenReturn(Optional.of(warehouseA));
+        when(vehicles.findByHubOrderByCode(warehouseA)).thenReturn(List.of(scooterWithBattery("SC-001", 80)));
+
+        List<VehicleDto> available = service.listAvailableAt(1L);
+
+        assertThat(available)
+                .extracting(VehicleDto::code, VehicleDto::batteryLevel)
+                .containsExactly(tuple("SC-001", 80));
+    }
+
+    @Test
+    void scooterWithExactlyTwentyPercentIsListed() {
+        when(hubs.findById(1L)).thenReturn(Optional.of(warehouseA));
+        when(vehicles.findByHubOrderByCode(warehouseA)).thenReturn(List.of(scooterWithBattery("SC-001", 20)));
+
+        assertThat(service.listAvailableAt(1L)).extracting(VehicleDto::code).containsExactly("SC-001");
+    }
+
+    @Test
+    void scooterBelowTwentyPercentIsNotListed() {
+        when(hubs.findById(1L)).thenReturn(Optional.of(warehouseA));
+        when(vehicles.findByHubOrderByCode(warehouseA)).thenReturn(List.of(scooterWithBattery("SC-001", 19)));
+
+        assertThat(service.listAvailableAt(1L)).isEmpty();
+    }
+
+    @Test
+    void scooterInUseIsNotListed() {
+        Vehicle inUse = scooterWithBattery("SC-001", 80);
+        inUse.startRide();
+        when(hubs.findById(1L)).thenReturn(Optional.of(warehouseA));
+        when(vehicles.findByHubOrderByCode(warehouseA)).thenReturn(List.of(inUse));
+
+        assertThat(service.listAvailableAt(1L)).isEmpty();
+    }
+
+    @Test
+    void listingAtAnUnknownHubIsRejected() {
+        when(hubs.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.listAvailableAt(99L))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessage("hub not found");
+    }
+
+    /** An AVAILABLE scooter at Armazém A whose last telemetry reading reported this battery level. */
+    private Vehicle scooterWithBattery(String code, int battery) {
+        Vehicle scooter = Vehicle.registerAt(code, warehouseA);
+        scooter.recordTelemetry(Instant.parse("2026-12-10T09:00:00Z"), battery, true, null, null, 0);
+        return scooter;
     }
 }

@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { registerAndLogIn } from './session'
 import { story } from './story'
 
 /** T8 / SCRUM-59: no WCAG 2.1 level A or AA violations that axe can detect on the main pages. */
@@ -39,8 +40,18 @@ for (const colorScheme of ['light', 'dark'] as const) {
       expect(await violations(page)).toEqual([])
     })
 
-    test('trip page', async ({ page }) => {
-      await page.goto('/trip')
+    test('trip page', async ({ page, request }) => {
+      // the trip page needs a session (SCRUM-192)
+      await registerAndLogIn(page, request, '/trip')
+      await expect(page.getByRole('heading', { name: 'Iniciar uma viagem' })).toBeVisible()
+      await expect(page.getByRole('option', { name: 'Armazém A' })).toBeAttached()
+
+      expect(await violations(page)).toEqual([])
+    })
+
+    test('reservation page', async ({ page, request }) => {
+      await registerAndLogIn(page, request, '/reserve')
+      await expect(page.getByRole('heading', { name: 'Reservar uma trotinete' })).toBeVisible()
       await expect(page.getByRole('option', { name: 'Armazém A' })).toBeAttached()
 
       expect(await violations(page)).toEqual([])

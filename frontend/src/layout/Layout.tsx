@@ -16,6 +16,7 @@ export function Layout() {
           <NavLink to="/" end>
             Hubs
           </NavLink>
+          <NavLink to="/reserve">Reservar</NavLink>
           <NavLink to="/trip">Viagem</NavLink>
         </nav>
         {isAuthenticated ? (

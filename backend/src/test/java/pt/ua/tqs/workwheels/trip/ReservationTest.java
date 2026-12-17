@@ -61,6 +61,17 @@ class ReservationTest {
     }
 
     @Test
+    void aCancelledReservationCannotBeUsedOrCancelledAgain() {
+        reservation.cancel();
+
+        assertThat(reservation.getStatus()).isEqualTo(ReservationStatus.CANCELLED);
+        assertThatThrownBy(() -> reservation.fulfil(TEN)).isInstanceOf(BusinessRuleException.class);
+        assertThatThrownBy(reservation::cancel)
+                .isInstanceOf(BusinessRuleException.class)
+                .hasMessage("reservation not active");
+    }
+
+    @Test
     void anExpiredReservationCannotBeUsed() {
         reservation.expire();
 

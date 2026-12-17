@@ -16,3 +16,21 @@ Feature: Reserve a scooter
     Given my department already has its maximum scooters in use
     When I try to reserve
     Then it is rejected with reason "department quota"
+
+  Scenario: Cancel a reservation
+    Given I have reserved a scooter
+    When I cancel the reservation
+    Then the scooter is AVAILABLE again
+
+  Scenario Outline: Reservations are only possible from 07:00 to 19:15
+    Given an available scooter with battery >= 20%
+    And it is <time>
+    When I reserve it
+    Then the reservation is <result>
+
+    Examples:
+      | time  | result   |
+      | 06:59 | refused  |
+      | 07:00 | accepted |
+      | 19:15 | accepted |
+      | 19:16 | refused  |
